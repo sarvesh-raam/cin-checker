@@ -1,0 +1,10 @@
+{
+  "name": "cin-checker",
+  "version": "0.1.0",
+  "description": "Checks Indian CINs and LLPINs: format, decoded details and typo hints.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}
