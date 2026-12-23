@@ -133,6 +133,12 @@ const PAN_HOLDERS = {
 // A "word" here is a run of letters and digits, from any alphabet (rule 4).
 const WORD = /[\p{L}\p{Nd}]+/gu;
 
+// Dashes that look like a hyphen: – — ‒ ‐ − and friends (rule 5).
+const DASH = /[\u2010-\u2015\u2212]/;
+
+// What we take out between the parts of a number: spaces, dots, hyphens and dashes.
+const SEPARATORS = /[\s.\-\u2010-\u2015\u2212]/g;
+
 // ---------------------------------------------------------------------------
 // Checking a list and a line
 // ---------------------------------------------------------------------------
@@ -188,9 +194,15 @@ export function checkLine(line, options = {}) {
       .filter((part) => part !== '');
     if (raw !== raw.toUpperCase()) result.cleaned.push('changed to capital letters');
     let value = raw.toUpperCase();
-    if (kind === 'LLPIN' && !value.includes('-')) {
-      value = value.slice(0, 3) + '-' + value.slice(3);
-      result.cleaned.push('added the hyphen');
+    if (kind === 'LLPIN') {
+      const separator = value[3]; // '-', a dash, or the first digit if there's nothing
+      if (DASH.test(separator)) {
+        result.cleaned.push(`replaced "${separator}" with "-"`);
+        value = value.slice(0, 3) + '-' + value.slice(4);
+      } else if (separator !== '-') {
+        result.cleaned.push('added the hyphen');
+        value = value.slice(0, 3) + '-' + value.slice(3);
+      }
     }
     return checkNumber(result, kind, value, today);
   }
@@ -219,8 +231,9 @@ export function currentYearInIndia(today = new Date()) {
 // Steps 1-5
 // ---------------------------------------------------------------------------
 
-// Step 1: full-width and invisible characters, odd dashes, spaces at the ends (rule 5).
-// Capital letters come later, so ignored text keeps the case the user typed.
+// Step 1: full-width and invisible characters, spaces at the ends (rule 5).
+// Capital letters and dashes are handled later, only inside the number,
+// so ignored text stays exactly as the user pasted it.
 function normalise(line, cleaned) {
   let text = line;
 
@@ -237,21 +250,15 @@ function normalise(line, cleaned) {
     text = text.replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '');
   }
 
-  const dash = text.match(/[\u2010-\u2015\u2212]/);
-  if (dash) {
-    cleaned.push(`replaced "${dash[0]}" with "-"`);
-    text = text.replace(/[\u2010-\u2015\u2212]/g, '-');
-  }
-
   const trimmed = text.trim();
   if (trimmed !== text && trimmed !== '') cleaned.push('removed spaces at the start and end');
   return trimmed;
 }
 
 // Step 2: is the whole line one CIN (21 characters) or one LLPIN (7 characters),
-// once spaces, hyphens and dots are taken out?
+// once spaces, dots, hyphens and dashes are taken out?
 function readWholeLine(text, cleaned) {
-  const compact = text.replace(/[\s.-]/g, '');
+  const compact = text.replace(SEPARATORS, '');
   if (!/^[\p{L}\p{Nd}]+$/u.test(compact)) return null;
   if (compact.length !== 21 && compact.length !== 7) return null;
 
@@ -260,15 +267,18 @@ function readWholeLine(text, cleaned) {
   const spaces = (text.match(/\s/g) || []).length;
   const dots = (text.match(/\./g) || []).length;
   const hyphens = (text.match(/-/g) || []).length;
+  const dashes = text.match(new RegExp(DASH, 'g')) || [];
 
   if (spaces) cleaned.push(`removed ${plural(spaces, 'space')}`);
   if (dots) cleaned.push(`removed ${plural(dots, 'dot')}`);
 
   if (compact.length === 21) {
     if (hyphens) cleaned.push(`removed ${plural(hyphens, 'hyphen')}`);
+    if (dashes.length) cleaned.push(`removed ${plural(dashes.length, 'dash', 'dashes')}`);
     return { kind: 'CIN', value };
   }
-  if (hyphens === 0) cleaned.push('added the hyphen');
+  if (dashes.length) cleaned.push(`replaced "${dashes[0]}" with "-"`);
+  else if (hyphens === 0) cleaned.push('added the hyphen');
   return { kind: 'LLPIN', value: value.slice(0, 3) + '-' + value.slice(3) };
 }
 
@@ -281,8 +291,8 @@ function findNumbersInText(text) {
       found.push({ kind: 'CIN', raw: match[0], index: match.index });
     }
   }
-  // An LLPIN: 3 letters, an optional hyphen, 4 digits, not touching other letters or digits.
-  const llpin = /(?<![\p{L}\p{Nd}])\p{L}{3}-?\p{Nd}{4}(?![\p{L}\p{Nd}])/gu;
+  // An LLPIN: 3 letters, an optional hyphen (or dash), 4 digits, not touching other letters or digits.
+  const llpin = /(?<![\p{L}\p{Nd}])\p{L}{3}[-\u2010-\u2015\u2212]?\p{Nd}{4}(?![\p{L}\p{Nd}])/gu;
   for (const match of text.matchAll(llpin)) {
     found.push({ kind: 'LLPIN', raw: match[0], index: match.index });
   }
@@ -315,7 +325,7 @@ function explainUnrecognised(result, text) {
   }
 
   // Rule 7: an LLPIN with the wrong number of letters or digits, e.g. AAA-12345.
-  const llpinLike = text.replace(/[\s.-]/g, '').match(/^(\p{L}{2,4})(\p{Nd}{3,5})$/u);
+  const llpinLike = text.replace(SEPARATORS, '').match(/^(\p{L}{2,4})(\p{Nd}{3,5})$/u);
   if (llpinLike) {
     const [, letters, digits] = llpinLike;
     const wrong = [];
@@ -338,7 +348,7 @@ function explainUnrecognised(result, text) {
   const longest = words.reduce((a, b) => (b.length > a.length ? b : a), '');
   if (longest.length >= 18 && longest.length <= 24) {
     const n = longest.length;
-    const wholeLine = longest === text.replace(/[\s.-]/g, '').toUpperCase();
+    const wholeLine = longest === text.replace(SEPARATORS, '').toUpperCase();
     result.kind = 'CIN';
     result.problems.push({
       position: null, start: null, end: null,
@@ -573,6 +583,6 @@ function applyFixes(part, positions, fixes) {
   return chars.join('');
 }
 
-function plural(n, word) {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
+function plural(n, word, words = word + 's') {
+  return `${n} ${n === 1 ? word : words}`;
 }

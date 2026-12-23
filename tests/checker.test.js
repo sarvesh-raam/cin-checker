@@ -494,3 +494,22 @@ test('#53 blank lines are skipped and not counted', () => {
   assert.equal(results.length, 2);
   assert.deepEqual(results.map((r) => r.line), [1, 4]);
 });
+
+// ---------------------------------------------------------------------------
+// 9. Added after the first build
+// ---------------------------------------------------------------------------
+
+test('#54 "CIN –" with an en dash: ignored exactly as pasted, nothing cleaned', () => {
+  const r = checkLine('CIN \u2013 L17110MH1973PLC019786');
+  assertValid(r, 'CIN', 'L17110MH1973PLC019786');
+  assert.deepEqual(r.ignored, ['CIN \u2013']);
+  assert.deepEqual(r.cleaned, []);
+  assert.deepEqual(r.details, RELIANCE);
+});
+
+test('#55 "Companies Act 2013" after the CIN is not a second number', () => {
+  const r = checkLine('CIN: L17110MH1973PLC019786 Companies Act 2013');
+  assertValid(r, 'CIN', 'L17110MH1973PLC019786');
+  assert.deepEqual(r.ignored, ['CIN:', 'Companies Act 2013']);
+  assert.equal(r.message, null);
+});

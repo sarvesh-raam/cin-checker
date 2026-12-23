@@ -1,6 +1,6 @@
 # Test cases for the CIN / LLPIN checker
 
-This file has two parts: the agreed rules for the checker, and 53 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. The research behind the rules is in [cin-format.md](cin-format.md).
+This file has two parts: the agreed rules for the checker, and 55 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–55 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
 
 ## How to read the tables
 
@@ -35,7 +35,7 @@ This file has two parts: the agreed rules for the checker, and 53 test inputs wi
    5. If there are none, check whether the line is a GSTIN, PAN or FCRN (rule 17). Otherwise, report on the part that looks closest to a CIN or LLPIN (rule 7).
 
    Letters from other alphabets count as letters in steps 2–3. That way a Cyrillic "М" gets reported (rule 16) instead of splitting the number in two.
-5. **Every cleaning step is reported:** capitals, spaces, hyphens/dots inside a CIN, invisible characters, full-width characters, dashes (– —) in place of the LLPIN hyphen, a missing LLPIN hyphen, and ignored text.
+5. **Every cleaning step is reported:** capitals, spaces, hyphens/dots/dashes inside a CIN, invisible characters, full-width characters, dashes (– —) in place of the LLPIN hyphen, a missing LLPIN hyphen, and ignored text. Only the number itself is cleaned: ignored text is shown exactly as pasted, dashes included.
 6. **Blank lines are skipped.** A line that repeats an earlier one is checked normally and gets the note "Same as line N".
 
 ### CIN checks
@@ -184,3 +184,10 @@ The user is always told what was cleaned or ignored.
 |---|---|---|---|---|
 | 52 | `L17110MH1973PLC019786, AAA-1234` | Invalid | This line has two numbers (L17110MH1973PLC019786 and AAA-1234). Put each one on its own line. | Two CINs/LLPINs on one line make it ambiguous which one is meant. |
 | 53 | An empty line, or a line of only spaces | No result | Skipped and not counted. | |
+
+## 9. Added after the first build
+
+| # | Input | Result | What the user sees | Notes |
+|---|---|---|---|---|
+| 54 | `CIN – L17110MH1973PLC019786` (en dash after the label) | Valid format | Ignored: "CIN –". Nothing cleaned. Then the same as case 1. | Common on letterheads. The dash is in the ignored text, so it's shown exactly as pasted and not reported as cleaned. |
+| 55 | `CIN: L17110MH1973PLC019786 Companies Act 2013` | Valid format | Ignored: "CIN:" and "Companies Act 2013". | "Act 2013" has a space in it, so it isn't read as the LLPIN ACT-2013, and there's no "two numbers" error. |
