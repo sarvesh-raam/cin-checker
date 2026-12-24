@@ -5,9 +5,9 @@
 import { STATE_CODES, COMPANY_TYPES } from './checker.js';
 
 // "Try an example": FileSure's own CIN first, then one of each kind of result.
+// 8 lines, so it fits the box without scrolling.
 export const EXAMPLE = [
   'U62013MH2023PTC411571',
-  'L17110MH1973PLC019786',
   'U72900CG2015PTC123456',
   'AAA-1234',
   'CIN \u2013 U62099ME2026PTC474086',

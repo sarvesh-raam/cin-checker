@@ -94,8 +94,9 @@ test('#75 CSV: byte-order mark, CR LF line ends, commas stay inside their cell',
   assert.match(csv, /"L17110MH1973PLC019786, AAA-1234"/);
 });
 
-test('#79 "Try an example" starts with FileSure\'s own CIN, and shows every kind of result', () => {
+test('#79 #88 "Try an example": 8 lines, FileSure\'s own CIN first, and every kind of result', () => {
   const results = checkList(EXAMPLE);
+  assert.equal(results.length, 8); // the box shows 8 lines
   assert.equal(results[0].input, 'U62013MH2023PTC411571');
   assert.equal(results[0].result, 'valid');
   assert.deepEqual(results[0].details, {

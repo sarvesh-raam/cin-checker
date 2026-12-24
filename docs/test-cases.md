@@ -1,6 +1,6 @@
 # Test cases for the CIN / LLPIN checker
 
-This file has two parts: the agreed rules for the checker, and 87 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–87 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
+This file has two parts: the agreed rules for the checker, and 88 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–88 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
 
 ## How to read the tables
 
@@ -238,3 +238,4 @@ These are checked in `tests/results.test.js` and `tests/page.test.js`, without a
 | 80 | The page's script fails to load (for example, an older iPhone that can't read it), then Check | The message under the box, and both buttons are off. The address bar stays the same, and the list stays in the box. | Rule 21. In a browser: checked by making app.js fail. With JavaScript turned off there's no message, but Check only adds "?" to the address. |
 | 86 | Check a list, then edit it | The line "The list has changed. Check again to update these results." shows, and Download CSV is off. Undo the edit, or check again: it's on again. | Rule 20. In a browser. |
 | 87 | 1,200 lines, every third one invalid | 500 rows, then "Show more (700 left)". The counts say 1,200 checked, 400 invalid. The Invalid filter shows all 400, from the whole list, with no Show more. The CSV has all 1,200 rows. | Rule 22. The drawing was checked in a browser, also with 10,000 lines in WebKit. |
+| 88 | Try an example | 8 lines, which fit the 8-line box with no scrolling. FileSure's CIN first (case 79), and at least one Valid format, one Valid format + warning and one Invalid. | Was 9 lines, so the last one was hidden. |
