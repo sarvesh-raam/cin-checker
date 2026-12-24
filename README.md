@@ -1,4 +1,4 @@
-\# CIN and LLPIN checker
+﻿# CIN and LLPIN checker
 
 
 
@@ -6,11 +6,11 @@ A take-home project for FileSure. Paste CINs or LLPINs, one per line, and see wh
 
 
 
-\*\*Live page:\*\* https://sarvesh-raam.github.io/cin-checker/
+**Live page:** https://sarvesh-raam.github.io/cin-checker/
 
 
 
-\## Run it
+## Run it
 
 
 
@@ -32,29 +32,29 @@ Open the page through a server, as above. Opening `index.html` straight from dis
 
 
 
-\## Where things are
+## Where things are
 
 
 
-\- \[`docs/test-cases.md`](docs/test-cases.md): the 22 rules the checker follows, and 88 test cases with their expected results. Every behaviour traces back to a numbered rule.
+- [`docs/test-cases.md`](docs/test-cases.md): the 22 rules the checker follows, and 88 test cases with their expected results. Every behaviour traces back to a numbered rule.
 
-\- \[`docs/cin-format.md`](docs/cin-format.md): the research behind the rules, with sources. Each claim is marked confirmed, conflicting or unverified.
+- [`docs/cin-format.md`](docs/cin-format.md): the research behind the rules, with sources. Each claim is marked confirmed, conflicting or unverified.
 
-\- \[`docs/style.md`](docs/style.md): how the page matches filesure.in's look.
+- [`docs/style.md`](docs/style.md): how the page matches filesure.in's look.
 
-\- `src/checker.js` holds the checking logic, with no page code. `src/results.js` holds the words shown for each result and the CSV. `src/app.js` draws the page.
-
-
-
-\## Why plain JavaScript and no backend
+- `src/checker.js` holds the checking logic, with no page code. `src/results.js` holds the words shown for each result and the CSV. `src/app.js` draws the page.
 
 
 
-A CIN check only reads the number's format, so all of it can run in the browser. \*\*The numbers never leave the browser:\*\* nothing is sent to a server or stored. With no framework, build step or dependencies, the page runs on any static host, and the code can be read from top to bottom.
+## Why plain JavaScript and no backend
 
 
 
-\## FileSure's header and footer
+A CIN check only reads the number's format, so all of it can run in the browser. **The numbers never leave the browser:** nothing is sent to a server or stored. With no framework, build step or dependencies, the page runs on any static host, and the code can be read from top to bottom.
+
+
+
+## FileSure's header and footer
 
 
 
@@ -62,17 +62,17 @@ I left them out on purpose. The page is meant to sit inside filesure.in, which w
 
 
 
-\## Known limits
+## Known limits
 
 
 
-\- \*\*"Valid format" only means the format is right.\*\* It doesn't confirm that the company exists or that this is still its CIN. MCA's master data is the place to check that.
+- **"Valid format" only means the format is right.** It doesn't confirm that the company exists or that this is still its CIN. MCA's master data is the place to check that.
 
-\- \*\*"COMPANIES ACT-2013" in capitals counts as a number.\*\* ACT-2013 looks exactly like a real LLPIN, so a line with a CIN and "COMPANIES ACT-2013" is reported as having two numbers. Written as "Companies Act-2013", it's ignored.
+- **"COMPANIES ACT-2013" in capitals counts as a number.** ACT-2013 looks exactly like a real LLPIN, so a line with a CIN and "COMPANIES ACT-2013" is reported as having two numbers. Written as "Companies Act-2013", it's ignored.
 
 
 
-\## How it was built
+## How it was built
 
 
 
