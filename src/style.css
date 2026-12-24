@@ -280,6 +280,7 @@ textarea::placeholder { color: var(--text-muted); }
 }
 .filters-total { display: none; } /* phones only: the card with the counts is hidden there */
 .filters-label { color: var(--text-muted); }
+.filters .download { margin-left: auto; } /* at the right end of the row */
 
 .list {
   margin: 0;

@@ -4,6 +4,13 @@
 
 import { STATE_CODES, COMPANY_TYPES } from './checker.js';
 
+// The three results (rule 1), as shown on the page and in the CSV.
+export const RESULT_NAMES = {
+  valid: 'Valid format',
+  warning: 'Valid format + warning',
+  invalid: 'Invalid',
+};
+
 // The boxes a number is split into. start/end are positions in the cleaned
 // number (0-based, end not included). meaning() gives the label under the box.
 export const CIN_PARTS = [
@@ -67,4 +74,35 @@ export function notesOf(r) {
   if (r.ignored.length) notes.push(`Ignored: ${r.ignored.map((text) => `\u201C${shorten(text)}\u201D`).join(', ')}`);
   if (r.cleaned.length) notes.push(`Cleaned: ${r.cleaned.join(', ')}`);
   return [...notes, ...r.notes].join(' \u00B7 ');
+}
+
+// The CSV download (rule 20): one row per checked line, for Excel. Industry code and
+// registration number aren't columns of their own, because Excel drops leading zeros.
+const CSV_COLUMNS = ['Line', 'As pasted', 'Number', 'Result', 'Listing', 'State', 'Year',
+  'Company type', 'Problems or warnings', 'Suggested fix', 'Notes'];
+
+export function toCsv(results) {
+  const rows = results.map((r) => [
+    r.line,
+    r.input,
+    r.value || '',
+    RESULT_NAMES[r.result],
+    r.details?.listing || '',
+    r.details?.state || '',
+    r.details?.year || '',
+    r.kind === 'LLPIN' && r.details ? 'LLP' : r.details?.companyType || '',
+    [r.message, ...r.problems.map((p) => problemText(r, p)), ...r.warnings].filter(Boolean).join(' '),
+    r.suggestions.join(' or '),
+    notesOf(r),
+  ]);
+  // The BOM tells Excel the file is UTF-8, so "–" and "·" show correctly.
+  return '\uFEFF' + [CSV_COLUMNS, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+// One cell, in double quotes. Text that starts like a formula (= + - @, or a space
+// or tab) gets a ' in front, so a spreadsheet shows it as text and never runs it.
+export function csvCell(value) {
+  let text = String(value);
+  if (/^[\s=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(text)) text = "'" + text;
+  return `"${text.replace(/"/g, '""')}"`;
 }

@@ -4,7 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkLine, checkList } from '../src/checker.js';
-import { shorten, notesOf, SHOWN_LENGTH, openRowsAtStart, reasonOf, OPEN_LIMIT } from '../src/results.js';
+import {
+  shorten, notesOf, SHOWN_LENGTH, openRowsAtStart, reasonOf, OPEN_LIMIT, toCsv, csvCell,
+} from '../src/results.js';
 
 // A pasted list of n copies of one line.
 const repeated = (line, n) => Array(n).fill(line).join('\n');
@@ -55,4 +57,38 @@ test('#72 no problems: the message, or the warning', () => {
     'This looks like a GSTIN (GST registration number), not a CIN or LLPIN.');
   assert.match(reasonOf(checkLine('L72900KA2015PTC123456')), /^Listed \(L\) but a private company \(PTC\)/);
   assert.match(reasonOf(checkLine('L72900KA2015PTC000000')), /^2 warnings\. Listed \(L\)/);
+});
+
+// The CSV's rows, without the byte-order mark and the final line end.
+const csvLines = (text) => toCsv(checkList(text)).slice(1).trimEnd().split('\r\n');
+
+test('#73 CSV: a header row, then one row per checked line', () => {
+  assert.deepEqual(csvLines('CIN: L17110MH1973PLC019786'), [
+    '"Line","As pasted","Number","Result","Listing","State","Year","Company type","Problems or warnings","Suggested fix","Notes"',
+    '"1","CIN: L17110MH1973PLC019786","L17110MH1973PLC019786","Valid format","Listed","Maharashtra","1973","Public limited company","","","Ignored: \u201CCIN:\u201D"',
+  ]);
+  const [, invalid] = csvLines('U72900CG2015PTC123456');
+  assert.match(invalid, /"Invalid","","","","","State \(positions 7\u20138\): found \u201CCG\u201D/);
+  assert.match(invalid, /"U72900CT2015PTC123456",""$/);
+});
+
+test('#74 CSV: pasted text can\'t run as a formula', () => {
+  const pasted = ['=HYPERLINK("http://example.com","Click")', '+1+1', '-1+1', '@SUM(A1)', '\t=1+1', ' =1+1', '\uFF1D1+1'];
+  for (const text of pasted) {
+    const cell = csvCell(text);
+    assert.ok(cell.startsWith('"\''), `${JSON.stringify(text)} -> ${cell}`);
+  }
+  assert.equal(csvCell('=HYPERLINK("http://example.com","Click")'),
+    '"\'=HYPERLINK(""http://example.com"",""Click"")"');
+  assert.equal(csvCell('L17110MH1973PLC019786'), '"L17110MH1973PLC019786"', 'ordinary text is left alone');
+  // Through the whole CSV too: the "As pasted" cell of a formula line starts with '.
+  assert.match(csvLines('=1+1')[1], /^"1","'=1\+1",/);
+});
+
+test('#75 CSV: byte-order mark, CR LF line ends, commas stay inside their cell', () => {
+  const csv = toCsv(checkList('L17110MH1973PLC019786, AAA-1234\nAAA-1234'));
+  assert.ok(csv.startsWith('\uFEFF"Line"'));
+  assert.ok(csv.endsWith('\r\n'));
+  assert.equal(csv.split('\r\n').length, 4, 'header, 2 rows, then the final line end');
+  assert.match(csv, /"L17110MH1973PLC019786, AAA-1234"/);
 });

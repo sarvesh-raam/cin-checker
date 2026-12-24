@@ -4,19 +4,13 @@
 
 import { checkList, COMPANY_TYPES } from './checker.js';
 import {
-  shorten, notesOf, CIN_PARTS, LLPIN_PARTS, typeName, problemText, openRowsAtStart, reasonOf,
+  RESULT_NAMES, shorten, notesOf, CIN_PARTS, LLPIN_PARTS, typeName, problemText,
+  openRowsAtStart, reasonOf, toCsv,
 } from './results.js';
 
 // ---------------------------------------------------------------------------
 // Words and parts
 // ---------------------------------------------------------------------------
-
-// The three results (docs/test-cases.md, rule 1), as shown on the page.
-const RESULT_NAMES = {
-  valid: 'Valid format',
-  warning: 'Valid format + warning',
-  invalid: 'Invalid',
-};
 
 // "Try an example": one of each kind of result.
 const EXAMPLE = [
@@ -78,6 +72,7 @@ list.addEventListener('click', (event) => {
 filters.addEventListener('click', (event) => {
   const button = event.target.closest('[data-filter]');
   if (button) showOnly(button.dataset.filter);
+  if (event.target.closest('[data-download]')) download();
 });
 
 // Checks the pasted list and shows the results.
@@ -103,7 +98,8 @@ function check() {
 
   side.innerHTML = renderCounts(counts);
   side.hidden = results.length === 1; // one number needs no counts
-  filters.innerHTML = results.length > 1 ? renderFilters(counts) : '';
+  filters.innerHTML = (results.length > 1 ? renderFilters(counts) : '') +
+    '<button type="button" class="button small secondary download" data-download>Download CSV</button>';
   openProblems = openRowsAtStart(results);
   list.innerHTML = results.map((r, index) => renderRow(r, index)).join('');
   resultsSection.hidden = false;
@@ -133,6 +129,16 @@ function showOnly(filter) {
   for (const row of list.children) {
     row.hidden = filter !== 'all' && row.dataset.result !== filter;
   }
+}
+
+// Downloads every result, whatever the filter, as a CSV file for Excel (rule 20).
+function download() {
+  const file = new Blob([toCsv(results)], { type: 'text/csv;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'cin-check-results.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 async function copy(button) {

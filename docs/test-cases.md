@@ -1,6 +1,6 @@
 # Test cases for the CIN / LLPIN checker
 
-This file has two parts: the agreed rules for the checker, and 72 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–72 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
+This file has two parts: the agreed rules for the checker, and 75 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–75 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
 
 ## How to read the tables
 
@@ -92,6 +92,7 @@ This file has two parts: the agreed rules for the checker, and 72 test inputs wi
 
 18. **Long text is cut short.** Text from the user shown in the results (a line with no number in it, or ignored text) is cut to 60 characters, ending with "…". A "two numbers" message names at most three numbers, then "and N more".
 19. **Big lists.** Rows that need fixing (invalid, or valid with a warning) start open, and valid rows start closed. If more than 20 rows need fixing, they start closed too, each with its reason in one line under the number: the message, or the first problem or warning, with the count when there's more than one.
+20. **Download CSV.** One row per checked line, in the order pasted, whatever the filter. Columns: Line, As pasted (the whole line, not cut short), Number, Result, Listing, State, Year, Company type, Problems or warnings, Suggested fix, Notes. Industry code and registration number aren't columns of their own, because Excel would drop their leading zeros. The file is UTF-8 with a byte-order mark, so Excel shows "–" and "·" correctly. **Pasted text can't run as a formula:** every cell is in double quotes, and a cell that starts with `=`, `+`, `-`, `@`, a space or a tab (or a full-width `＝ ＋ － ＠`) gets a `'` in front, so the spreadsheet shows it as text.
 
 ---
 
@@ -220,3 +221,6 @@ These are checked in `tests/results.test.js`, without a browser.
 | 70 | `U72900CG2015PTC123456` in a big list | State (positions 7–8): found "CG", expected an MCA state or ROC code, such as MH or DL. CG is the ISO code for Chhattisgarh; MCA uses CT. | The same words as in the open row, kept to one line. |
 | 71 | `L1711OMH1973PLCO19786` in a big list | 2 problems. Industry code (position 6): found "O", expected a digit. | |
 | 72 | `27ABCCD1234E1Z5` and `L72900KA2015PTC123456` in a big list | The GSTIN message; the "Listed (L) but a private company (PTC)…" warning. | A message or a warning is the reason when there's no problem. |
+| 73 | `CIN: L17110MH1973PLC019786`, then Download CSV | A header row, then `"1","CIN: L17110MH1973PLC019786","L17110MH1973PLC019786","Valid format","Listed","Maharashtra","1973","Public limited company","","","Ignored: “CIN:”"` | Rule 20. |
+| 74 | `=HYPERLINK("http://example.com","Click")` and lines starting with `+`, `-`, `@`, a tab, a space or `＝` | Each "As pasted" cell starts with `'`, and the quotes inside are doubled, so nothing runs as a formula. | Rule 20. CSV injection. |
+| 75 | Any list | The file starts with a byte-order mark, lines end with CR LF, and a comma inside a cell doesn't start a new column. | Rule 20. What Excel expects. |
