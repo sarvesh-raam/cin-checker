@@ -1,0 +1,20 @@
+// Tests for index.html that need no browser. Case numbers are from docs/test-cases.md,
+// section 10. How the page behaves in a browser is checked by hand (see the cases).
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+test('#80 if the script can\'t run, the list never goes into the address bar', () => {
+  // A form only sends boxes that have a name, so a box with no name stays on the page.
+  const box = html.match(/<textarea[^>]*>/)[0];
+  assert.doesNotMatch(box, /\sname=/);
+});
+
+test('#80 if the script can\'t run, the page says it couldn\'t load', () => {
+  assert.match(html, /This page couldn\\u2019t load\. Reload it, or try an up-to-date browser\./);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /^window\.pageReady = true;$/m);
+});

@@ -161,6 +161,10 @@ body {
   height: 32px;
   padding: 0 12px;
 }
+.button:disabled {
+  opacity: 0.5;
+  pointer-events: none; /* no hover colour, so it doesn't look clickable */
+}
 .button[aria-pressed="true"] {
   border-color: var(--button);
   background: var(--tint-hover);

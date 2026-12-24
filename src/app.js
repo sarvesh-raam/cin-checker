@@ -59,6 +59,10 @@ filters.addEventListener('click', (event) => {
   if (event.target.closest('[data-download]')) download();
 });
 
+// Without this, index.html says "This page couldn't load" (rule 21). Kept last, so an
+// error anywhere above also counts as not loaded.
+window.pageReady = true;
+
 // Checks the pasted list and shows the results.
 function check() {
   checkedText = textarea.value;

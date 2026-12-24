@@ -11,6 +11,17 @@
   <link rel="preload" href="fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="src/style.css">
   <script type="module" src="src/app.js"></script>
+  <script>
+    // If app.js didn't start (an old browser, or a file that didn't download), say so
+    // and turn the buttons off (rule 21). app.js runs before DOMContentLoaded.
+    addEventListener('DOMContentLoaded', () => {
+      if (window.pageReady) return;
+      const hint = document.querySelector('#hint');
+      hint.textContent = 'This page couldn\u2019t load. Reload it, or try an up-to-date browser.';
+      hint.classList.add('error');
+      for (const button of document.querySelectorAll('#form button')) button.disabled = true;
+    });
+  </script>
 </head>
 <body>
   <main class="page">
@@ -21,7 +32,7 @@
       <form id="form" class="paste">
         <label for="numbers" class="label">Paste numbers</label>
         <div class="paste-box">
-          <textarea id="numbers" name="numbers" rows="8" spellcheck="false" autocomplete="off"
+          <textarea id="numbers" rows="8" spellcheck="false" autocomplete="off"
             autocapitalize="off" translate="no" aria-describedby="hint"
             placeholder="L17110MH1973PLC019786&#10;AAA-1234&#10;…"></textarea>
           <div class="paste-actions">
