@@ -531,10 +531,10 @@ function checkCode(value, start, end, knownCodes, wrongCodes, expected, problems
 // Typo hints and suggestions (rule 16)
 // ---------------------------------------------------------------------------
 
-// A digit that was probably meant: O -> 0, I -> 1 (also for lookalike letters).
+// A digit that was probably meant: O -> 0, I or L -> 1 (also for lookalike letters).
 function digitFor(char) {
   const latin = LOOKALIKES[char] || char;
-  return { O: '0', I: '1' }[latin];
+  return { O: '0', I: '1', L: '1' }[latin];
 }
 
 // A letter that was probably meant: 0 -> O, 1 -> I, or a lookalike -> its Latin letter.

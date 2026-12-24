@@ -609,3 +609,14 @@ test('#77 LTD is not a type code: a note naming PLC and PTC, no suggestion', () 
   assert.match(r.problems[0].note, /PLC \(public\) or PTC \(private\)/);
   assert.deepEqual(r.suggestions, []);
 });
+
+test('#78 letter L in a digit position: did you mean "1"', () => {
+  const r = checkLine('L17110MH1973PLC0L9786');
+  assert.equal(r.result, 'invalid');
+  assert.deepEqual(problemsOf(r), [{ position: '17', found: 'L', hints: ['1'] }]);
+  assert.deepEqual(r.suggestions, ['L17110MH1973PLC019786']);
+
+  const small = checkLine('Ll7110MH1973PLC019786'); // a small l, typed for the 1 in position 2
+  assert.deepEqual(problemsOf(small), [{ position: '2', found: 'L', hints: ['1'] }]);
+  assert.deepEqual(small.suggestions, ['L17110MH1973PLC019786']);
+});
