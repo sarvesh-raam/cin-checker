@@ -1,6 +1,6 @@
 # Test cases for the CIN / LLPIN checker
 
-This file has two parts: the agreed rules for the checker, and 85 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–85 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
+This file has two parts: the agreed rules for the checker, and 86 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–86 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
 
 ## How to read the tables
 
@@ -92,7 +92,7 @@ This file has two parts: the agreed rules for the checker, and 85 test inputs wi
 
 18. **Long text is cut short.** Text from the user shown in the results (a line with no number in it, or ignored text) is cut to 60 characters, ending with "…". A "two numbers" message names at most three numbers, then "and N more".
 19. **Big lists.** Rows that need fixing (invalid, or valid with a warning) start open, and valid rows start closed. If more than 20 rows need fixing, they start closed too, each with its reason in one line under the number: the message, or the first problem or warning, with the count when there's more than one.
-20. **Download CSV.** One row per checked line, in the order pasted, whatever the filter. Columns: Line, As pasted (the whole line, not cut short), Number, Result, Listing, State, Year, Company type, Problems or warnings, Suggested fix, Notes. Industry code and registration number aren't columns of their own, because Excel would drop their leading zeros. The file is UTF-8 with a byte-order mark, so Excel shows "–" and "·" correctly. **Pasted text can't run as a formula:** every cell is in double quotes, and a cell that starts with `=`, `+`, `-`, `@`, a space or a tab (or a full-width `＝ ＋ － ＠`) gets a `'` in front, so the spreadsheet shows it as text.
+20. **Download CSV.** One row per checked line, in the order pasted, whatever the filter. Columns: Line, As pasted (the whole line, not cut short), Number, Result, Listing, State, Year, Company type, Problems or warnings, Suggested fix, Notes. Industry code and registration number aren't columns of their own, because Excel would drop their leading zeros. The file is UTF-8 with a byte-order mark, so Excel shows "–" and "·" correctly. **Pasted text can't run as a formula:** every cell is in double quotes, and a cell that starts with `=`, `+`, `-`, `@`, a space or a tab (or a full-width `＝ ＋ － ＠`) gets a `'` in front, so the spreadsheet shows it as text. **The file always matches the checked list:** when the list is edited after a check, the button is off until the next check.
 21. **If the page can't run its script** (an old browser, or a file that didn't download), it says "This page couldn’t load. Reload it, or try an up-to-date browser." under the box, and its buttons are turned off. The pasted list never goes into the address bar: the box has no name, so the browser has nothing to send.
 
 ---
@@ -235,3 +235,4 @@ These are checked in `tests/results.test.js` and `tests/page.test.js`, without a
 | 74 | `=HYPERLINK("http://example.com","Click")` and lines starting with `+`, `-`, `@`, a tab, a space or `＝` | Each "As pasted" cell starts with `'`, and the quotes inside are doubled, so nothing runs as a formula. | Rule 20. CSV injection. |
 | 75 | Any list | The file starts with a byte-order mark, lines end with CR LF, and a comma inside a cell doesn't start a new column. | Rule 20. What Excel expects. |
 | 80 | The page's script fails to load (for example, an older iPhone that can't read it), then Check | The message under the box, and both buttons are off. The address bar stays the same, and the list stays in the box. | Rule 21. In a browser: checked by making app.js fail. With JavaScript turned off there's no message, but Check only adds "?" to the address. |
+| 86 | Check a list, then edit it | The line "The list has changed. Check again to update these results." shows, and Download CSV is off. Undo the edit, or check again: it's on again. | Rule 20. In a browser. |

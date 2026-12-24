@@ -37,6 +37,9 @@ form.addEventListener('submit', (event) => {
 // Editing the list after a check keeps the old results, with a line saying they're out of date.
 textarea.addEventListener('input', () => {
   stale.hidden = resultsSection.hidden || textarea.value === checkedText;
+  // The CSV would have the old list, so it's off until the next check (rule 20).
+  const csvButton = filters.querySelector('[data-download]');
+  if (csvButton) csvButton.disabled = !stale.hidden;
 });
 
 document.querySelector('#example').addEventListener('click', () => {
