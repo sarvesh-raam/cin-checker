@@ -181,7 +181,8 @@ export function checkLine(line, options = {}) {
     return result;
   }
 
-  // Step 2: the whole line, ignoring spaces, hyphens and dots, is one number.
+  // Step 2: the whole line, ignoring spaces, dots, hyphens and dashes, is one number.
+  // Only here, or in step 3, is the number changed to capitals.
   const whole = readWholeLine(text, result.cleaned);
   if (whole) return checkNumber(result, whole.kind, whole.value, today);
 

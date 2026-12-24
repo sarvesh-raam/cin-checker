@@ -28,9 +28,9 @@ This file has two parts: the agreed rules for the checker, and 55 test inputs wi
 ### Reading a line
 
 4. **How a line is read:**
-   1. Normalise it: convert full-width characters to normal ones, remove invisible characters, change to capitals, trim the ends.
-   2. If the whole line, ignoring spaces, hyphens and dots, is one CIN (21 letters/digits) or one LLPIN (3 letters + 4 digits), check that.
-   3. Otherwise, look for a CIN or LLPIN that stands on its own in the line, not touching other letters or digits. If there is exactly one, check it and tell the user which text was ignored. **A run of 22 letters/digits is not a CIN, and no CIN is cut out of it.**
+   1. Normalise it: convert full-width characters to normal ones, remove invisible characters, trim the ends. Capitals and dashes are left alone here, so ignored text is shown exactly as pasted (rule 5).
+   2. If the whole line, ignoring spaces, dots, hyphens and dashes (– —), is one CIN (21 letters/digits) or one LLPIN (3 letters + 4 digits), change it to capitals and check it.
+   3. Otherwise, look for a CIN or LLPIN that stands on its own in the line, not touching other letters or digits. Here a CIN must be one unbroken run of 21 letters/digits, while an LLPIN may have a hyphen, a dash or nothing between its letters and digits. If there is exactly one number, change just that number to capitals, check it and tell the user which text was ignored. **A run of 22 letters/digits is not a CIN, and no CIN is cut out of it.**
    4. If there are two or more CINs/LLPINs on the line, it's invalid ("two numbers on one line"). Other numbers on the line, such as a GSTIN on a letterhead, are just ignored text.
    5. If there are none, check whether the line is a GSTIN, PAN or FCRN (rule 17). Otherwise, report on the part that looks closest to a CIN or LLPIN (rule 7).
 
