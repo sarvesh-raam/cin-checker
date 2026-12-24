@@ -53,15 +53,22 @@ const resultsSection = document.querySelector('#results');
 const filters = document.querySelector('#filters');
 const list = document.querySelector('#list');
 const status = document.querySelector('#status');
+const stale = document.querySelector('#stale');
 
 const HINT_TEXT = hint.textContent;
 let results = []; // the latest results, so a row's details can be drawn when it's opened
+let checkedText = ''; // the list as it was when it was last checked
 
 side.innerHTML = renderSample();
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   check();
+});
+
+// Editing the list after a check keeps the old results, with a line saying they're out of date.
+textarea.addEventListener('input', () => {
+  stale.hidden = resultsSection.hidden || textarea.value === checkedText;
 });
 
 document.querySelector('#example').addEventListener('click', () => {
@@ -85,7 +92,9 @@ filters.addEventListener('click', (event) => {
 
 // Checks the pasted list and shows the results.
 function check() {
-  results = checkList(textarea.value);
+  checkedText = textarea.value;
+  stale.hidden = true;
+  results = checkList(checkedText);
 
   if (results.length === 0) {
     hint.textContent = 'Paste at least one CIN or LLPIN first.';

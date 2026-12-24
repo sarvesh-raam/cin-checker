@@ -264,6 +264,13 @@ textarea::placeholder { color: var(--text-muted); }
 
 .results { margin-top: 32px; }
 
+/* Shown when the list is edited after a check. */
+.stale {
+  margin: 0 0 12px;
+  font: 500 12px/18px var(--sans);
+  color: var(--warning-text);
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
