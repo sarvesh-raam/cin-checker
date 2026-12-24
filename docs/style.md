@@ -7,7 +7,7 @@ How the CIN / LLPIN checker should look so it can sit next to FileSure's [compli
 - **Simple tool page, results first.** The order is: a short title and one line, then the paste box, then the results. Nothing (stats, feature cards, FAQ) goes between the box and the results. The "valid format means…" line appears once, under the results.
 - **Each result:** the result pill first, then the number, then its parts.
 - **Each part of the CIN gets its own label:** Listing, Industry, State, Year, Type, Reg. no. The characters are in Geist Mono, with the meaning under them (L → Listed). A part with a problem gets the Invalid colours and its own "found / expected" line. **[ours]**
-- **No fancy animations.** No entrance or scroll effects; only colour changes on hover and focus. A result row goes grey on hover only with a mouse, because on a phone a tapped row would stay grey. **[ours]** FileSure cuts all motion to 1 ms under `prefers-reduced-motion`; we do the same.
+- **No fancy animations.** No entrance or scroll effects; only colour changes on hover and focus. Hover colours (result rows and buttons) show only with a mouse, because on a phone a tapped row or button would keep them. **[ours]** FileSure cuts all motion to 1 ms under `prefers-reduced-motion`; we do the same.
 - **Match the look, not the brand.** No FileSure logo, menu or footer, because it isn't their page. At the bottom, one small line (12px, `#6b6e78`): "This is a take-home project, not an official FileSure page." **[ours]**
 
 ## Colours

@@ -149,14 +149,17 @@ body {
   background: var(--button);
   color: #fff;
 }
-.button.primary:hover { background: var(--button-hover); }
 .button.secondary {
   border: 1px solid var(--border-input);
   background: var(--bg);
   color: var(--text-primary);
   font-weight: 500;
 }
-.button.secondary:hover { background: var(--tint-hover); }
+/* Hover colours only under a mouse: on a phone a tapped button would keep them. */
+@media (hover: hover) {
+  .button.primary:hover { background: var(--button-hover); }
+  .button.secondary:hover { background: var(--tint-hover); }
+}
 .button.small {
   height: 32px;
   padding: 0 12px;
