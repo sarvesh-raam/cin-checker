@@ -302,8 +302,6 @@ textarea::placeholder { color: var(--text-muted); }
 
 .row {
   border-bottom: 1px solid var(--border);
-  content-visibility: auto;          /* long lists: off-screen rows aren't drawn */
-  contain-intrinsic-size: auto 72px;
 }
 
 .row-head {

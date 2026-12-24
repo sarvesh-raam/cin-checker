@@ -36,7 +36,7 @@ Open the page through a server, as above. Opening `index.html` straight from dis
 
 
 
-- [`docs/test-cases.md`](docs/test-cases.md): the 22 rules the checker follows, and 88 test cases with their expected results. Every behaviour traces back to a numbered rule.
+- [`docs/test-cases.md`](docs/test-cases.md): the 22 rules the checker follows, and 89 test cases with their expected results. Every behaviour traces back to a numbered rule.
 
 - [`docs/cin-format.md`](docs/cin-format.md): the research behind the rules, with sources. Each claim is marked confirmed, conflicting or unverified.
 
