@@ -1,6 +1,6 @@
 # Test cases for the CIN / LLPIN checker
 
-This file has two parts: the agreed rules for the checker, and 59 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–59 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
+This file has two parts: the agreed rules for the checker, and 64 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–64 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
 
 ## How to read the tables
 
@@ -30,7 +30,7 @@ This file has two parts: the agreed rules for the checker, and 59 test inputs wi
 4. **How a line is read:**
    1. Normalise it: convert full-width characters to normal ones, remove invisible characters, trim the ends. Capitals and dashes are left alone here, so ignored text is shown exactly as pasted (rule 5).
    2. If the whole line, ignoring spaces, dots, hyphens and dashes (– —), is one CIN (21 letters/digits) or one LLPIN (3 letters + 4 digits), change it to capitals and check it.
-   3. Otherwise, look for a CIN or LLPIN that stands on its own in the line, not touching other letters or digits. Here a CIN must be one unbroken run of 21 letters/digits, while an LLPIN may have a hyphen, a dash or nothing between its letters and digits. Three letters that mix capitals and small letters, like "Act" in "Companies Act-2013", are a word, not an LLPIN. If there is exactly one number, change just that number to capitals, check it and tell the user which text was ignored. **A run of 22 letters/digits is not a CIN, and no CIN is cut out of it.**
+   3. Otherwise, look for a CIN or LLPIN that stands on its own in the line, not touching other letters or digits. Here a CIN may have one space, dot, hyphen or dash between its six parts, as in "L17110-MH-1973-PLC-019786", but not inside a part. An LLPIN may have a hyphen, a dash or nothing between its letters and digits. Three letters that mix capitals and small letters, like "Act" in "Companies Act-2013", are a word, not an LLPIN. If there is exactly one number, clean just that number as in step 2, check it and tell the user which text was ignored. **A run of 22 letters/digits is not a CIN, and no CIN is cut out of it.**
    4. If there are two or more CINs/LLPINs on the line, it's invalid ("two numbers on one line"). Other numbers on the line, such as a GSTIN on a letterhead, are just ignored text.
    5. If there are none, check whether the line is a GSTIN, PAN or FCRN (rule 17). Otherwise, report on the part that looks closest to a CIN or LLPIN (rule 7).
 
@@ -195,3 +195,8 @@ The user is always told what was cleaned or ignored.
 | 57 | `CIN: L17110MH1973PLC019786 LLPIN: ACP-2287` | Invalid | This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line. | Real LLPIN (Flip Store LLP). A real LLPIN next to a CIN is still two numbers. |
 | 58 | `cin: l17110mh1973plc019786, llpin: acp-2287` | Invalid | This line has two numbers (l17110mh1973plc019786 and acp-2287). Put each one on its own line. | All small letters still count as an LLPIN. Only mixed letters, like "Act", don't. |
 | 59 | `CIN: L17110MH1973PLC019786 COMPANIES ACT-2013` | Invalid | This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line. | **Known limit.** In capitals, ACT-2013 can't be told apart from a real LLPIN: real ones from 2025–26 run from ACP to ACX ([cin-format.md section 5](cin-format.md#5-llpin-llp-identification-number)). |
+| 60 | `CIN: L17110-MH-1973-PLC-019786` | Valid format | Ignored: "CIN:". Cleaned: removed 4 hyphens. Then the same as case 1. | Case 23 with a label. A CIN inside a longer line may have a separator between its parts (rule 4.3). |
+| 61 | `CIN: L17110 MH 1973 PLC 019786` | Valid format | Ignored: "CIN:". Cleaned: removed 4 spaces. Then the same as case 1. | Case 22 with a label. |
+| 62 | `L17110 MH 1973 PLC 019786 U72900 PN 2012 FTC 145395` | Invalid | This line has two numbers (L17110 MH 1973 PLC 019786 and U72900 PN 2012 FTC 145395). Put each one on its own line. | Two real CINs split by spaces are still two numbers, not one long run. |
+| 63 | `L17110-MH-1973-PLC-019786, AAA-1234` | Invalid | This line has two numbers (L17110-MH-1973-PLC-019786 and AAA-1234). Put each one on its own line. | Case 52 with hyphens in the CIN. |
+| 64 | `CIN: L17110-MH-1973-PLC-0197866` | Invalid | This doesn't look like a CIN (21 characters, like L17110MH1973PLC019786) or an LLPIN (like AAA-1234). | The last part has 7 digits. A separator is only allowed between parts, so no CIN is cut out of it (rule 4.3). The message could be more specific: compare case 46. |

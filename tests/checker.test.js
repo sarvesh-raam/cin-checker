@@ -542,3 +542,40 @@ test('#59 known limit: "ACT-2013" in capitals could be a real LLPIN, so it is tw
   assert.equal(r.message,
     'This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line.');
 });
+
+test('#60 "CIN:" label before a CIN with hyphens between its parts', () => {
+  const r = checkLine('CIN: L17110-MH-1973-PLC-019786');
+  assertValid(r, 'CIN', 'L17110MH1973PLC019786');
+  assert.deepEqual(r.ignored, ['CIN:']);
+  assert.deepEqual(r.cleaned, ['removed 4 hyphens']);
+  assert.deepEqual(r.details, RELIANCE);
+});
+
+test('#61 "CIN:" label before a CIN with spaces between its parts', () => {
+  const r = checkLine('CIN: L17110 MH 1973 PLC 019786');
+  assertValid(r, 'CIN', 'L17110MH1973PLC019786');
+  assert.deepEqual(r.ignored, ['CIN:']);
+  assert.deepEqual(r.cleaned, ['removed 4 spaces']);
+  assert.deepEqual(r.details, RELIANCE);
+});
+
+test('#62 two real CINs split by spaces are still two numbers', () => {
+  const r = checkLine('L17110 MH 1973 PLC 019786 U72900 PN 2012 FTC 145395');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has two numbers (L17110 MH 1973 PLC 019786 and U72900 PN 2012 FTC 145395). Put each one on its own line.');
+});
+
+test('#63 a CIN with hyphens and an LLPIN on one line are still two numbers', () => {
+  const r = checkLine('L17110-MH-1973-PLC-019786, AAA-1234');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has two numbers (L17110-MH-1973-PLC-019786 and AAA-1234). Put each one on its own line.');
+});
+
+test('#64 no CIN is cut out of a 22-character one with hyphens between its parts', () => {
+  const r = checkLine('CIN: L17110-MH-1973-PLC-0197866');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.value, null);
+  assert.equal(r.kind, null);
+});

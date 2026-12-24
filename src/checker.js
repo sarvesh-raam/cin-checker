@@ -183,29 +183,19 @@ export function checkLine(line, options = {}) {
 
   // Step 2: the whole line, ignoring spaces, dots, hyphens and dashes, is one number.
   // Only here, or in step 3, is the number changed to capitals.
-  const whole = readWholeLine(text, result.cleaned);
+  const whole = readNumber(text, result.cleaned);
   if (whole) return checkNumber(result, whole.kind, whole.value, today);
 
   // Step 3: exactly one CIN or LLPIN stands on its own in the line.
+  // The number is cleaned as in step 2; the text around it is ignored, exactly as pasted.
   const found = findNumbersInText(text);
   if (found.length === 1) {
-    const { kind, raw, index } = found[0];
+    const { raw, index } = found[0];
     result.ignored = [text.slice(0, index), text.slice(index + raw.length)]
       .map((part) => part.trim())
       .filter((part) => part !== '');
-    if (raw !== raw.toUpperCase()) result.cleaned.push('changed to capital letters');
-    let value = raw.toUpperCase();
-    if (kind === 'LLPIN') {
-      const separator = value[3]; // '-', a dash, or the first digit if there's nothing
-      if (DASH.test(separator)) {
-        result.cleaned.push(`replaced "${separator}" with "-"`);
-        value = value.slice(0, 3) + '-' + value.slice(4);
-      } else if (separator !== '-') {
-        result.cleaned.push('added the hyphen');
-        value = value.slice(0, 3) + '-' + value.slice(3);
-      }
-    }
-    return checkNumber(result, kind, value, today);
+    const number = readNumber(raw, result.cleaned);
+    return checkNumber(result, number.kind, number.value, today);
   }
 
   // Step 4: two or more numbers on one line.
@@ -256,9 +246,10 @@ function normalise(line, cleaned) {
   return trimmed;
 }
 
-// Step 2: is the whole line one CIN (21 characters) or one LLPIN (7 characters),
-// once spaces, dots, hyphens and dashes are taken out?
-function readWholeLine(text, cleaned) {
+// Is this text one CIN (21 characters) or one LLPIN (7 characters), once spaces,
+// dots, hyphens and dashes are taken out? Used on the whole line (step 2) and on
+// a number found inside a longer line (step 3). Returns null if it isn't.
+function readNumber(text, cleaned) {
   const compact = text.replace(SEPARATORS, '');
   if (!/^[\p{L}\p{Nd}]+$/u.test(compact)) return null;
   if (compact.length !== 21 && compact.length !== 7) return null;
@@ -287,10 +278,15 @@ function readWholeLine(text, cleaned) {
 // A run of 22 letters/digits is not a CIN, and no CIN is cut out of it.
 function findNumbersInText(text) {
   const found = [];
-  for (const match of text.matchAll(WORD)) {
-    if (match[0].length === 21 && /\p{Nd}/u.test(match[0])) {
-      found.push({ kind: 'CIN', raw: match[0], index: match.index });
-    }
+  // A CIN: its six parts (1, 5, 2, 4, 3 and 6 letters/digits), with at most one space, dot,
+  // hyphen or dash between parts, as in "L17110-MH-1973-PLC-019786". Not touching other
+  // letters or digits, and with at least one digit.
+  const part = (n) => String.raw`[\p{L}\p{Nd}]{${n}}`;
+  const cin = new RegExp(String.raw`(?<![\p{L}\p{Nd}])` +
+    [1, 5, 2, 4, 3, 6].map(part).join(SEPARATORS.source + '?') +
+    String.raw`(?![\p{L}\p{Nd}])`, 'gu');
+  for (const match of text.matchAll(cin)) {
+    if (/\p{Nd}/u.test(match[0])) found.push({ kind: 'CIN', raw: match[0], index: match.index });
   }
   // An LLPIN: 3 letters, an optional hyphen (or dash), 4 digits, not touching other letters or digits.
   // Letters that mix capitals and small letters, like "Act-2013", are a word, not an LLPIN.
