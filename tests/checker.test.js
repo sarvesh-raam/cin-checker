@@ -586,3 +586,10 @@ test('#65 "LLPIN: Aaa-1234": mixed letters count as an LLPIN when there is no ot
   assert.deepEqual(r.ignored, ['LLPIN:']);
   assert.deepEqual(r.cleaned, ['changed to capital letters']);
 });
+
+test('#66 five numbers on one line: the message names three, then "and 2 more"', () => {
+  const r = checkLine('L17110MH1973PLC019786, AAA-1234, AAB-1234, AAC-1234, AAD-1234');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has 5 numbers (L17110MH1973PLC019786, AAA-1234, AAB-1234 and 2 more). Put each one on its own line.');
+});

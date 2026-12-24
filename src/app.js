@@ -1,7 +1,9 @@
 // The page: reads the pasted list, runs the checker, shows the results.
-// All the checking happens in checker.js. This file only displays.
+// All the checking happens in checker.js. This file only displays; the words it
+// shows for each result come from results.js.
 
 import { checkList, STATE_CODES, COMPANY_TYPES } from './checker.js';
+import { shorten, notesOf } from './results.js';
 
 // ---------------------------------------------------------------------------
 // Words and parts
@@ -201,7 +203,7 @@ function renderRow(r, index) {
   const headInside = `
     <span class="row-line">${r.line}</span>
     <span class="row-main">
-      <span class="row-number" translate="no">${esc(r.value || r.input.trim())}</span>
+      <span class="row-number" translate="no">${esc(r.value || shorten(r.input.trim()))}</span>
       ${summaryOf(r) ? `<span class="row-summary">${esc(summaryOf(r))}</span>` : ''}
       ${notesOf(r) ? `<span class="row-notes">${esc(notesOf(r))}</span>` : ''}
     </span>
@@ -287,14 +289,6 @@ function summaryOf(r) {
   if (r.kind === 'LLPIN') return 'LLP';
   const d = r.details;
   return [d.listing, d.state, d.year, typeName(r.value.slice(12, 15), `${r.value.slice(12, 15)} (sources differ)`)].join(' \u00B7 ');
-}
-
-// What was cleaned or ignored (rule 5), and repeats (rule 6). Shown even when the row is closed.
-function notesOf(r) {
-  const notes = [];
-  if (r.ignored.length) notes.push(`Ignored: ${r.ignored.map((text) => `\u201C${text}\u201D`).join(', ')}`);
-  if (r.cleaned.length) notes.push(`Cleaned: ${r.cleaned.join(', ')}`);
-  return [...notes, ...r.notes].join(' \u00B7 ');
 }
 
 // A company type's name; for the three disputed codes, a short stand-in.

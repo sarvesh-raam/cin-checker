@@ -198,11 +198,14 @@ export function checkLine(line, options = {}) {
     return checkNumber(result, number.kind, number.value, today);
   }
 
-  // Step 4: two or more numbers on one line.
+  // Step 4: two or more numbers on one line. At most three are named, so a long line
+  // makes a short message (rule 18).
   if (found.length > 1) {
     const list = found.map((f) => f.raw);
     const count = list.length === 2 ? 'two' : String(list.length);
-    const shown = list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+    const shown = list.length > 3
+      ? `${list.slice(0, 3).join(', ')} and ${list.length - 3} more`
+      : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
     result.message = `This line has ${count} numbers (${shown}). Put each one on its own line.`;
     return result;
   }

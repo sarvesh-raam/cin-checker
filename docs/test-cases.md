@@ -1,6 +1,6 @@
 # Test cases for the CIN / LLPIN checker
 
-This file has two parts: the agreed rules for the checker, and 65 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–65 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
+This file has two parts: the agreed rules for the checker, and 68 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–68 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
 
 ## How to read the tables
 
@@ -87,6 +87,10 @@ This file has two parts: the agreed rules for the checker, and 65 test inputs wi
 ### Other identifiers
 
 17. **GSTIN, PAN or FCRN** → Invalid, and say what it is. For a PAN, also say who it belongs to, based on its 4th letter (`C` company, `F` firm, `P` individual, …). The GSTIN check character isn't verified.
+
+### The page
+
+18. **Long text is cut short.** Text from the user shown in the results (a line with no number in it, or ignored text) is cut to 60 characters, ending with "…". A "two numbers" message names at most three numbers, then "and N more".
 
 ---
 
@@ -201,3 +205,13 @@ The user is always told what was cleaned or ignored.
 | 63 | `L17110-MH-1973-PLC-019786, AAA-1234` | Invalid | This line has two numbers (L17110-MH-1973-PLC-019786 and AAA-1234). Put each one on its own line. | Case 52 with hyphens in the CIN. |
 | 64 | `CIN: L17110-MH-1973-PLC-0197866` | Invalid | This doesn't look like a CIN (21 characters, like L17110MH1973PLC019786) or an LLPIN (like AAA-1234). | The last part has 7 digits. A separator is only allowed between parts, so no CIN is cut out of it (rule 4.3). The message could be more specific: compare case 46. |
 | 65 | `LLPIN: Aaa-1234` | Valid format | LLP, `AAA-1234`. Ignored: "LLPIN:". Cleaned: changed to capital letters. | Mixed letters count as an LLPIN when there's no other number on the line (rule 4.3). Stopped working after case 56 was added. |
+| 66 | `L17110MH1973PLC019786, AAA-1234, AAB-1234, AAC-1234, AAD-1234` | Invalid | This line has 5 numbers (L17110MH1973PLC019786, AAA-1234, AAB-1234 and 2 more). Put each one on its own line. | Made up. At most three numbers are named (rule 18). |
+
+## 10. The page
+
+These are checked in `tests/results.test.js`, without a browser.
+
+| # | Input | What the user sees | Notes |
+|---|---|---|---|
+| 67 | A line of 100 `x` characters | The row shows the first 60, then "…". | Rule 18. |
+| 68 | `CIN: L17110MH1973PLC019786`, then a space and a 76-character address | Ignored: "CIN:" and the first 60 characters of the address, then "…". | Rule 18. |
