@@ -5,7 +5,7 @@
 import { checkList, COMPANY_TYPES } from './checker.js';
 import {
   RESULT_NAMES, shorten, notesOf, CIN_PARTS, LLPIN_PARTS, typeName, problemText,
-  openRowsAtStart, reasonOf, toCsv, EXAMPLE,
+  openRowsAtStart, reasonOf, toCsv, EXAMPLE, ROWS_AT_A_TIME, resultsFor,
 } from './results.js';
 
 // ---------------------------------------------------------------------------
@@ -21,9 +21,11 @@ const filters = document.querySelector('#filters');
 const list = document.querySelector('#list');
 const status = document.querySelector('#status');
 const stale = document.querySelector('#stale');
+const more = document.querySelector('#more');
 
 const HINT_TEXT = hint.textContent;
 let results = []; // the latest results, so a row's details can be drawn when it's opened
+let shown = []; // the results the filter shows; the list draws them 500 at a time (rule 22)
 let openProblems = true; // whether rows that need fixing start open (rule 19)
 let checkedText = ''; // the list as it was when it was last checked
 
@@ -62,6 +64,8 @@ filters.addEventListener('click', (event) => {
   if (event.target.closest('[data-download]')) download();
 });
 
+more.addEventListener('click', showMore);
+
 // Without this, index.html says "This page couldn't load" (rule 21). Kept last, so an
 // error anywhere above also counts as not loaded.
 window.pageReady = true;
@@ -92,7 +96,7 @@ function check() {
   filters.innerHTML = (results.length > 1 ? renderFilters(counts) : '') +
     '<button type="button" class="button small secondary download" data-download>Download CSV</button>';
   openProblems = openRowsAtStart(results);
-  list.innerHTML = results.map((r, index) => renderRow(r, index)).join('');
+  showOnly('all');
   resultsSection.hidden = false;
   status.textContent = `${number(results.length)} checked: ${number(counts.valid)} valid format, ` +
     `${number(counts.warning)} with a warning, ${number(counts.invalid)} invalid.`;
@@ -107,19 +111,33 @@ function toggle(row) {
   const head = row.querySelector('.row-head');
   const body = row.querySelector('.row-body');
   const open = head.getAttribute('aria-expanded') !== 'true';
-  if (open && body.innerHTML === '') body.innerHTML = renderBody(results[row.dataset.index]);
+  const r = results.find((x) => x.line === Number(row.dataset.line));
+  if (open && body.innerHTML === '') body.innerHTML = renderBody(r);
   head.setAttribute('aria-expanded', String(open));
   body.hidden = !open;
 }
 
 // Shows only the rows with one result ('valid', 'warning', 'invalid'), or 'all'.
+// The filter covers the whole list; then the first 500 of its rows are drawn (rule 22).
 function showOnly(filter) {
   for (const button of filters.querySelectorAll('[data-filter]')) {
     button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
   }
-  for (const row of list.children) {
-    row.hidden = filter !== 'all' && row.dataset.result !== filter;
-  }
+  shown = resultsFor(results, filter);
+  list.innerHTML = '';
+  showMore();
+}
+
+// Draws the next 500 rows. The button under the list says how many are left.
+function showMore() {
+  const drawn = list.children.length;
+  const next = shown.slice(drawn, drawn + ROWS_AT_A_TIME);
+  list.insertAdjacentHTML('beforeend', next.map((r) => renderRow(r)).join(''));
+  const left = shown.length - list.children.length;
+  more.hidden = left === 0;
+  more.textContent = `Show more (${number(left)} left)`;
+  // After a click, keyboard users go on from the first new row, not from the button.
+  if (drawn > 0) list.children[drawn].querySelector('.row-head').focus();
 }
 
 // Downloads every result, whatever the filter, as a CSV file for Excel (rule 20).
@@ -184,7 +202,7 @@ function renderFilters(counts) {
 // One row of the list. Rows that need attention start open, unless there are more
 // than 20 (rule 19); valid ones start closed. A closed row that needs attention shows
 // its reason in one line. A single result is always open and has nothing to click.
-function renderRow(r, index) {
+function renderRow(r) {
   const single = results.length === 1;
   const open = single || (r.result !== 'valid' && openProblems);
   const reason = !open && r.result !== 'valid' ? reasonOf(r) : '';
@@ -200,13 +218,13 @@ function renderRow(r, index) {
 
   const head = single
     ? `<div class="row-head">${headInside}</div>`
-    : `<button type="button" class="row-head" aria-expanded="${open}" aria-controls="body-${index}">
+    : `<button type="button" class="row-head" aria-expanded="${open}" aria-controls="body-${r.line}">
          ${headInside}<span class="chevron" aria-hidden="true"></span></button>`;
 
   return `
-    <li class="row" data-index="${index}" data-result="${r.result}">
+    <li class="row" data-line="${r.line}">
       ${head}
-      <div class="row-body" id="body-${index}" ${open ? '' : 'hidden'}>${open ? renderBody(r) : ''}</div>
+      <div class="row-body" id="body-${r.line}" ${open ? '' : 'hidden'}>${open ? renderBody(r) : ''}</div>
     </li>`;
 }
 

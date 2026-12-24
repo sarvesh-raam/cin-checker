@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { checkLine, checkList } from '../src/checker.js';
 import {
   shorten, notesOf, SHOWN_LENGTH, openRowsAtStart, reasonOf, OPEN_LIMIT, toCsv, csvCell, EXAMPLE,
+  ROWS_AT_A_TIME, resultsFor,
 } from '../src/results.js';
 
 // A pasted list of n copies of one line.
@@ -107,4 +108,23 @@ test('#79 "Try an example" starts with FileSure\'s own CIN, and shows every kind
   });
   const kinds = new Set(results.map((r) => r.result));
   assert.deepEqual([...kinds].sort(), ['invalid', 'valid', 'warning']);
+});
+
+test('#87 a big list: 500 rows at a time; counts, filters and the CSV cover the whole list', () => {
+  assert.equal(ROWS_AT_A_TIME, 500);
+  // 1,200 lines: every third one invalid (CG), the rest valid.
+  const lines = Array.from({ length: 1200 }, (_, i) =>
+    `U62013${i % 3 === 0 ? 'CG' : 'MH'}2023PTC${String(i).padStart(6, '0')}`);
+  const results = checkList(lines.join('\n'));
+
+  assert.equal(resultsFor(results, 'all').length, 1200);
+  const invalid = resultsFor(results, 'invalid');
+  assert.equal(invalid.length, 400);
+  assert.ok(invalid.every((r) => r.result === 'invalid'));
+  assert.equal(invalid.at(-1).line, 1198); // the filter reaches past the first 500 lines
+  assert.equal(resultsFor(results, 'valid').length, 800);
+  assert.equal(resultsFor(results, 'warning').length, 0);
+
+  const csvRows = toCsv(results).trimEnd().split('\r\n');
+  assert.equal(csvRows.length, 1 + 1200); // a header, then every line
 });

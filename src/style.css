@@ -292,6 +292,14 @@ textarea::placeholder { color: var(--text-muted); }
   list-style: none;
   border-top: 1px solid var(--border);
 }
+/* Under a big list (rule 22). */
+.more {
+  display: flex;
+  width: fit-content;
+  margin: 16px auto 0;
+}
+.more[hidden] { display: none; }
+
 .row {
   border-bottom: 1px solid var(--border);
   content-visibility: auto;          /* long lists: off-screen rows aren't drawn */

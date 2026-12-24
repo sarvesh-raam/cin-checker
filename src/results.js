@@ -63,6 +63,15 @@ export function openRowsAtStart(results) {
   return results.filter((r) => r.result !== 'valid').length <= OPEN_LIMIT;
 }
 
+// The list draws this many rows, then "Show more" draws the next ones (rule 22).
+// The counts, the filters and the CSV always cover the whole list.
+export const ROWS_AT_A_TIME = 500;
+
+// The results a filter shows: 'all', or one result ('valid', 'warning', 'invalid').
+export function resultsFor(results, filter) {
+  return filter === 'all' ? results : results.filter((r) => r.result === filter);
+}
+
 // Why a row needs fixing, for the one line under its number when it starts closed.
 export function reasonOf(r) {
   if (r.message) return r.message;
