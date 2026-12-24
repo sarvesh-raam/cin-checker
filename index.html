@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CIN and LLPIN checker</title>
+  <meta name="description" content="Paste CINs or LLPINs, one per line. See which are valid and exactly which part is wrong.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="src/style.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <main class="page">
+    <h1 class="title">CIN and LLPIN <span class="accent">checker</span></h1>
+    <p class="lede">Paste CINs or LLPINs, one per line. See which are valid and exactly which part is wrong.</p>
+
+    <div class="top">
+      <form id="form" class="paste">
+        <label for="numbers" class="label">Paste numbers</label>
+        <div class="paste-box">
+          <textarea id="numbers" name="numbers" rows="8" spellcheck="false" autocomplete="off"
+            autocapitalize="off" translate="no" aria-describedby="hint"
+            placeholder="L17110MH1973PLC019786&#10;AAA-1234&#10;…"></textarea>
+          <div class="paste-actions">
+            <button type="button" id="example" class="button secondary">Try an example</button>
+            <button type="submit" class="button primary">Check numbers</button>
+          </div>
+        </div>
+        <p id="hint" class="hint">One per line. Spaces, dashes and lowercase are fine.</p>
+      </form>
+
+      <!-- Before a check: a sample of what you'll see. After: the counts. Filled in by app.js. -->
+      <aside id="side" class="card side"></aside>
+    </div>
+
+    <section id="results" class="results" aria-label="Results" hidden>
+      <div id="filters" class="filters"></div>
+      <ol id="list" class="list"></ol>
+      <p class="valid-note">Valid format means the number is built correctly. It doesn't confirm that the company exists or that this is still its CIN. Details such as listed/unlisted, state and company type are read from the number itself and may be out of date, because a CIN changes when a company lists, converts or moves state. Check MCA's master data to be sure.</p>
+    </section>
+
+    <p id="status" class="visually-hidden" aria-live="polite"></p>
+  </main>
+
+  <footer class="footer">This is a take-home project, not an official FileSure page.</footer>
+</body>
+</html>

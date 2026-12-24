@@ -1,0 +1,475 @@
+/* Styles for the checker page. Every value comes from docs/style.md. */
+
+@font-face {
+  font-family: Geist;
+  src: url("../fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../fonts/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --button: #864d94;
+  --button-hover: #72417e;
+  --accent: #a860b9;           /* small accents only */
+  --tint-hover: #fcefff;
+  --tint-ring: #fbebff;
+
+  --text-primary: #192839;
+  --text-body: #545454;
+  --text-muted: #6b6e78;
+
+  --bg: #ffffff;
+  --surface: #fafafa;
+  --border: #e5e7eb;
+  --border-input: #d1d5db;
+  --divider: #f2f2f2;
+
+  --valid-bg: #ecfdf3;   --valid-border: #bbf7d0;   --valid-text: #15803d;
+  --warning-bg: #fff6ed; --warning-border: #f2e6da; --warning-text: #a75707;
+  --invalid-bg: #fef2f2; --invalid-border: #fecaca; --invalid-text: #de1818;
+
+  --sans: Geist, system-ui, -apple-system, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+
+  --radius-control: 6px;
+  --radius-card: 14px;
+  --shadow-card: 0 2px 20px rgba(0, 0, 0, 0.04);
+}
+
+/* ---- Page ---------------------------------------------------------------- */
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text-body);
+  font: 400 14px/20px var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 32px 32px;
+}
+
+.title {
+  margin: 0;
+  font: 600 32px/1.1 var(--sans);
+  letter-spacing: -1.2px;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+.accent { color: var(--accent); }
+
+.lede {
+  max-width: 640px;
+  margin: 16px 0 0;
+  font: 400 16px/1.55 var(--sans);
+  text-wrap: pretty;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 364px);
+  gap: 48px;
+  align-items: start;
+  margin-top: 32px;
+}
+
+.footer {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 32px 32px;
+  border-top: 1px solid var(--border);
+  font: 400 12px/18px var(--sans);
+  color: var(--text-muted);
+}
+
+.mono { font-family: var(--mono); }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Small labels, cards, notes ------------------------------------------ */
+
+.label,
+.eyebrow {
+  display: block;
+  margin: 0 0 4px;
+  font: 600 12px/normal var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+}
+
+.note,
+.hint {
+  margin: 8px 0 0;
+  font: 400 12px/18px var(--sans);
+  color: var(--text-muted);
+}
+.hint.error { color: var(--invalid-text); }
+
+/* ---- Buttons ------------------------------------------------------------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 24px;
+  border-radius: var(--radius-control);
+  font: 600 14px/20px var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.button.primary {
+  border: 0;
+  background: var(--button);
+  color: #fff;
+}
+.button.primary:hover { background: var(--button-hover); }
+.button.secondary {
+  border: 1px solid var(--border-input);
+  background: var(--bg);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.button.secondary:hover { background: var(--tint-hover); }
+.button.small {
+  height: 32px;
+  padding: 0 12px;
+}
+.button[aria-pressed="true"] {
+  border-color: var(--button);
+  background: var(--tint-hover);
+  color: var(--button);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Paste box ----------------------------------------------------------- */
+
+.paste-box {
+  overflow: hidden;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+}
+/* The box shows focus, so the textarea itself doesn't need an outline. */
+.paste-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--tint-ring);
+}
+
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(8 * 24px + 32px); /* 8 lines; longer lists scroll inside */
+  padding: 16px;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  font: 400 16px/24px var(--mono);
+  color: var(--text-primary);
+}
+textarea::placeholder { color: var(--text-muted); }
+
+.paste-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid var(--divider);
+}
+
+/* ---- The card beside the paste box --------------------------------------- */
+
+.counts {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--divider);
+  color: var(--text-primary);
+}
+.count:last-child { border-bottom: 0; }
+.count-number {
+  min-width: 2.5em;
+  font: 600 16px/24px var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Result pills -------------------------------------------------------- */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid;
+  border-radius: 9999px;
+  font: 500 12px/18px var(--sans);
+  white-space: nowrap;
+}
+.pill-valid   { background: var(--valid-bg);   border-color: var(--valid-border);   color: var(--valid-text); }
+.pill-warning { background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning-text); }
+.pill-invalid { background: var(--invalid-bg); border-color: var(--invalid-border); color: var(--invalid-text); }
+
+.dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+.dot-valid { color: var(--valid-text); }
+.dot-warning { color: var(--warning-text); }
+.dot-invalid { color: var(--invalid-text); }
+
+/* ---- Results list -------------------------------------------------------- */
+
+.results { margin-top: 32px; }
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.filters-total { display: none; } /* phones only: the card with the counts is hidden there */
+.filters-label { color: var(--text-muted); }
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+.row {
+  border-bottom: 1px solid var(--border);
+  content-visibility: auto;          /* long lists: off-screen rows aren't drawn */
+  contain-intrinsic-size: auto 72px;
+}
+
+.row-head {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto 16px;
+  grid-template-areas: "line main pill chevron";
+  gap: 12px;
+  align-items: start;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+button.row-head { cursor: pointer; touch-action: manipulation; }
+button.row-head:hover { background: var(--surface); }
+
+.row-line {
+  grid-area: line;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+}
+.row-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.row-number {
+  font: 500 15px/24px var(--mono);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.row-summary { color: var(--text-body); }
+.row-notes {
+  font: 400 12px/18px var(--sans);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.row-head .pill { grid-area: pill; }
+
+.chevron {
+  grid-area: chevron;
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(-45deg);          /* points right: closed */
+}
+.row-head[aria-expanded="true"] .chevron { transform: rotate(45deg); } /* points down: open */
+
+.row-body {
+  padding: 4px 32px 20px 56px;        /* lines up with the number */
+}
+
+/* ---- The split number ---------------------------------------------------- */
+
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 12px;
+  margin: 4px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.part {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 9em;
+}
+.box {
+  padding: 8px 12px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  font: 500 18px/24px var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+.part-name {
+  margin-top: 2px;
+  font: 600 11px/16px var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.part-meaning {
+  font: 500 13px/18px var(--sans);
+  color: var(--text-primary);
+}
+
+/* A part with a problem: red box, red label, and the exact wrong characters underlined. */
+.part.bad .box {
+  border-color: var(--invalid-text);
+  box-shadow: inset 0 0 0 1px var(--invalid-text);
+  background: var(--invalid-bg);
+}
+.part.bad .part-name,
+.part.bad .part-meaning { color: var(--invalid-text); }
+.box mark {
+  background: none;
+  color: var(--invalid-text);
+  text-decoration: underline 2px;
+  text-underline-offset: 5px;
+}
+
+.side .split { margin-top: 12px; }
+
+/* ---- Problems, fixes, warnings ------------------------------------------- */
+
+.message { margin: 0 0 8px; color: var(--text-primary); overflow-wrap: anywhere; }
+
+.problems,
+.warnings {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--text-primary);
+  max-width: 760px;
+}
+.problems li,
+.warnings li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.icon { font-weight: 700; text-align: center; }
+.problems .icon { color: var(--invalid-text); }
+.warnings .icon { color: var(--warning-text); }
+
+.suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 8px 24px;
+  color: var(--text-primary);
+}
+.suggestion .mono { font-weight: 500; }
+
+.valid-note {
+  max-width: 760px;
+  margin: 24px 0 0;
+  font: 400 12.5px/18.75px var(--sans);
+  color: var(--text-muted);
+}
+
+/* ---- Phones -------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .page { padding: 24px 16px; }
+  .title { letter-spacing: -0.8px; }
+  .top { display: block; margin-top: 24px; }
+  .side { display: none; }
+  .footer { padding: 24px 16px; }
+
+  .paste-actions .button { flex: 1; }
+  .filters-total { display: inline; color: var(--text-primary); font-weight: 600; margin-right: 4px; }
+  .filters-label { display: none; }
+
+  .row-head {
+    grid-template-columns: 28px minmax(0, 1fr) 16px;
+    grid-template-areas:
+      "line main chevron"
+      ".    pill .";
+    row-gap: 6px;
+  }
+  .row-head .pill { justify-self: start; }
+  .row-body { padding: 4px 4px 20px; }
+
+  .split {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .part { max-width: none; }
+  .box { font-size: 16px; padding: 6px 10px; }
+  .suggestion { margin-left: 0; }
+}
