@@ -293,9 +293,12 @@ function findNumbersInText(text) {
     }
   }
   // An LLPIN: 3 letters, an optional hyphen (or dash), 4 digits, not touching other letters or digits.
+  // Letters that mix capitals and small letters, like "Act-2013", are a word, not an LLPIN.
   const llpin = /(?<![\p{L}\p{Nd}])\p{L}{3}[-\u2010-\u2015\u2212]?\p{Nd}{4}(?![\p{L}\p{Nd}])/gu;
   for (const match of text.matchAll(llpin)) {
-    found.push({ kind: 'LLPIN', raw: match[0], index: match.index });
+    const letters = match[0].slice(0, 3);
+    const mixedCase = letters !== letters.toUpperCase() && letters !== letters.toLowerCase();
+    if (!mixedCase) found.push({ kind: 'LLPIN', raw: match[0], index: match.index });
   }
   return found.sort((a, b) => a.index - b.index);
 }

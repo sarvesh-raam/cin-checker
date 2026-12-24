@@ -513,3 +513,32 @@ test('#55 "Companies Act 2013" after the CIN is not a second number', () => {
   assert.deepEqual(r.ignored, ['CIN:', 'Companies Act 2013']);
   assert.equal(r.message, null);
 });
+
+test('#56 "Companies Act-2013": "Act" mixes capitals and small letters, so it is a word, not an LLPIN', () => {
+  const r = checkLine('CIN: L17110MH1973PLC019786 Companies Act-2013');
+  assertValid(r, 'CIN', 'L17110MH1973PLC019786');
+  assert.deepEqual(r.ignored, ['CIN:', 'Companies Act-2013']);
+  assert.deepEqual(r.cleaned, []);
+  assert.equal(r.message, null);
+});
+
+test('#57 a real LLPIN next to a CIN is still two numbers', () => {
+  const r = checkLine('CIN: L17110MH1973PLC019786 LLPIN: ACP-2287');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line.');
+});
+
+test('#58 an LLPIN in all small letters next to a CIN is still two numbers', () => {
+  const r = checkLine('cin: l17110mh1973plc019786, llpin: acp-2287');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has two numbers (l17110mh1973plc019786 and acp-2287). Put each one on its own line.');
+});
+
+test('#59 known limit: "ACT-2013" in capitals could be a real LLPIN, so it is two numbers', () => {
+  const r = checkLine('CIN: L17110MH1973PLC019786 COMPANIES ACT-2013');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line.');
+});
