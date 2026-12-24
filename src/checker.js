@@ -141,6 +141,10 @@ const DASH = /[\u2010-\u2015\u2212]/;
 // What we take out between the parts of a number: spaces, dots, hyphens and dashes.
 const SEPARATORS = /[\s.\-\u2010-\u2015\u2212]/g;
 
+// What may stand between the parts of a CIN inside a longer line (step 3): spaces, with
+// at most one dot, hyphen or dash among them, as in "L17110 - MH" or "L17110  MH".
+const GAP = String.raw`\s*(?:[.\-\u2010-\u2015\u2212]\s*)?`;
+
 // ---------------------------------------------------------------------------
 // Checking a list and a line
 // ---------------------------------------------------------------------------
@@ -283,19 +287,23 @@ function readNumber(text, cleaned) {
 // A run of 22 letters/digits is not a CIN, and no CIN is cut out of it.
 function findNumbersInText(text) {
   const found = [];
-  // A CIN: its six parts (1, 5, 2, 4, 3 and 6 letters/digits), with at most one space, dot,
-  // hyphen or dash between parts, as in "L17110-MH-1973-PLC-019786". Not touching other
-  // letters or digits, and with at least one digit.
+  // A CIN: its six parts (1, 5, 2, 4, 3 and 6 letters/digits), with a GAP between parts,
+  // as in "L17110-MH-1973-PLC-019786". Not touching other letters or digits, and with
+  // at least one digit.
   const part = (n) => String.raw`[\p{L}\p{Nd}]{${n}}`;
   const cin = new RegExp(String.raw`(?<![\p{L}\p{Nd}])` +
-    [1, 5, 2, 4, 3, 6].map(part).join(SEPARATORS.source + '?') +
+    [1, 5, 2, 4, 3, 6].map(part).join(GAP) +
     String.raw`(?![\p{L}\p{Nd}])`, 'gu');
   for (const match of text.matchAll(cin)) {
     if (/\p{Nd}/u.test(match[0])) found.push({ kind: 'CIN', raw: match[0], index: match.index });
   }
-  // An LLPIN: 3 letters, an optional hyphen (or dash), 4 digits, not touching other letters or digits.
-  const llpin = /(?<![\p{L}\p{Nd}])\p{L}{3}[-\u2010-\u2015\u2212]?\p{Nd}{4}(?![\p{L}\p{Nd}])/gu;
+  // An LLPIN: 3 letters, a hyphen, a dash or nothing, then 4 digits, not touching other
+  // letters or digits. Spaces too, as in "LLPIN: AAA 1234", but only right after the
+  // word LLPIN, so that "Companies Act 2013" isn't taken for one.
+  const llpin = /(?<![\p{L}\p{Nd}])\p{L}{3}\s*(?:[-\u2010-\u2015\u2212]\s*)?\p{Nd}{4}(?![\p{L}\p{Nd}])/gu;
   for (const match of text.matchAll(llpin)) {
+    const afterLabel = /LLPIN[^\p{L}\p{Nd}]*$/iu.test(text.slice(0, match.index));
+    if (/\s/.test(match[0]) && !afterLabel) continue;
     const letters = match[0].slice(0, 3);
     const mixedCase = letters !== letters.toUpperCase() && letters !== letters.toLowerCase();
     found.push({ kind: 'LLPIN', raw: match[0], index: match.index, mixedCase });

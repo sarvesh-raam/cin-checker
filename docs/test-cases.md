@@ -1,6 +1,6 @@
 # Test cases for the CIN / LLPIN checker
 
-This file has two parts: the agreed rules for the checker, and 80 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–80 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
+This file has two parts: the agreed rules for the checker, and 85 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–85 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
 
 ## How to read the tables
 
@@ -30,7 +30,7 @@ This file has two parts: the agreed rules for the checker, and 80 test inputs wi
 4. **How a line is read:**
    1. Normalise it: convert full-width characters to normal ones, remove invisible characters, trim the ends. Capitals and dashes are left alone here, so ignored text is shown exactly as pasted (rule 5).
    2. If the whole line, ignoring spaces, dots, hyphens and dashes (– —), is one CIN (21 letters/digits) or one LLPIN (3 letters + 4 digits), change it to capitals and check it.
-   3. Otherwise, look for a CIN or LLPIN that stands on its own in the line, not touching other letters or digits. Here a CIN may have one space, dot, hyphen or dash between its six parts, as in "L17110-MH-1973-PLC-019786", but not inside a part. An LLPIN may have a hyphen, a dash or nothing between its letters and digits. Three letters that mix capitals and small letters, like "Act" in "Companies Act-2013", are ignored when there's another number on the line. Otherwise they count as an LLPIN, as in "LLPIN: Aaa-1234". If there is exactly one number, clean just that number as in step 2, check it and tell the user which text was ignored. **A run of 22 letters/digits is not a CIN, and no CIN is cut out of it.**
+   3. Otherwise, look for a CIN or LLPIN that stands on its own in the line, not touching other letters or digits. Here a CIN may have spaces between its six parts, with at most one dot, hyphen or dash among them, as in "L17110-MH-1973-PLC-019786" or "L17110 - MH - 1973 - PLC - 019786", but nothing inside a part. An LLPIN may have a hyphen, a dash or nothing between its letters and digits. Spaces count there only right after the word LLPIN, as in "LLPIN: AAA 1234", so that "Companies Act 2013" isn't read as an LLPIN. Three letters that mix capitals and small letters, like "Act" in "Companies Act-2013", are ignored when there's another number on the line. Otherwise they count as an LLPIN, as in "LLPIN: Aaa-1234". If there is exactly one number, clean just that number as in step 2, check it and tell the user which text was ignored. **A run of 22 letters/digits is not a CIN, and no CIN is cut out of it.**
    4. If there are two or more CINs/LLPINs on the line, it's invalid ("two numbers on one line"). Other numbers on the line, such as a GSTIN on a letterhead, are just ignored text.
    5. If there are none, check whether the line is a GSTIN, PAN or FCRN (rule 17). Otherwise, report on the part that looks closest to a CIN or LLPIN (rule 7).
 
@@ -213,6 +213,11 @@ The user is always told what was cleaned or ignored.
 | 77 | `L17110MH1973LTD019786` | Invalid | Positions 13–15: found "LTD", which isn't a company type code. A limited company's code is PLC (public) or PTC (private). No suggestion. | Research: `PVT`, `LTD` and `LLP` aren't in any code list ([cin-format.md section 4](cin-format.md#4-company-type-codes-positions-1315)). Which one was meant isn't known, so no number is suggested. |
 | 78 | `L17110MH1973PLC0L9786` | Invalid | Position 17: found "L", expected a digit. Did you mean "1"? Suggested: `L17110MH1973PLC019786` | L typed instead of 1, like case 36's O for 0. A small l works the same way, because the number is changed to capitals first. |
 | 79 | `U62013MH2023PTC411571` | Valid format | Unlisted · Maharashtra · 2023 · Private limited company · industry 62013 · reg. no. 411571 | FileSure's own CIN. It's the first line of "Try an example". |
+| 81 | `LLPIN: AAA 1234` | Valid format | LLP, `AAA-1234`. Ignored: "LLPIN:". Cleaned: removed 1 space, added the hyphen. | Case 26 with a label and a space. A space counts right after the word LLPIN (rule 4.3), also later in the line: `Registered under the Companies Act 2013, LLPIN: AAA 1234` gives the same. |
+| 82 | `COMPANIES ACT 2013` | Invalid | This doesn't look like a CIN (21 characters, like L17110MH1973PLC019786) or an LLPIN (like AAA-1234). | Not right after the word LLPIN, so the space doesn't count and there's no number in the line. The same for `Registered under the Companies Act 2013` and `Firm ABC 1234`. |
+| 83 | `CIN: L17110␣␣MH␣␣1973␣␣PLC␣␣019786` (␣ = a space) | Valid format | Ignored: "CIN:". Cleaned: removed 8 spaces. Then the same as case 1. | Case 61 with two spaces between parts. Worked without the label, not with it. |
+| 84 | `CIN: L17110 - MH - 1973 - PLC - 019786` | Valid format | Ignored: "CIN:". Cleaned: removed 8 spaces, removed 4 hyphens. Then the same as case 1. | Spaces and one hyphen between each part. |
+| 85 | `CIN: L17110 - MH - 1973 - PLC - 019786, LLPIN: ACP 2287` | Invalid | This line has two numbers (L17110 - MH - 1973 - PLC - 019786 and ACP 2287). Put each one on its own line. | Real CIN and LLPIN, as in case 57. Written with spaces, they're still two numbers. |
 
 ## 10. The page
 

@@ -620,3 +620,45 @@ test('#78 letter L in a digit position: did you mean "1"', () => {
   assert.deepEqual(problemsOf(small), [{ position: '2', found: 'L', hints: ['1'] }]);
   assert.deepEqual(small.suggestions, ['L17110MH1973PLC019786']);
 });
+
+test('#81 "LLPIN: AAA 1234": a space instead of the hyphen, right after the word LLPIN', () => {
+  const r = checkLine('LLPIN: AAA 1234');
+  assertValid(r, 'LLPIN', 'AAA-1234');
+  assert.deepEqual(r.ignored, ['LLPIN:']);
+  assert.deepEqual(r.cleaned, ['removed 1 space', 'added the hyphen']);
+
+  const later = checkLine('Registered under the Companies Act 2013, LLPIN: AAA 1234');
+  assertValid(later, 'LLPIN', 'AAA-1234');
+  assert.deepEqual(later.ignored, ['Registered under the Companies Act 2013, LLPIN:']);
+});
+
+test('#82 "COMPANIES ACT 2013" is not an LLPIN: a space only counts right after the word LLPIN', () => {
+  for (const line of ['COMPANIES ACT 2013', 'Registered under the Companies Act 2013', 'Firm ABC 1234']) {
+    const r = checkLine(line);
+    assert.equal(r.result, 'invalid', line);
+    assert.equal(r.kind, null, line);
+    assert.match(r.message, /^This doesn't look like a CIN/, line);
+  }
+});
+
+test('#83 a CIN after a label, with two spaces between its parts', () => {
+  const r = checkLine('CIN: L17110  MH  1973  PLC  019786');
+  assertValid(r, 'CIN', 'L17110MH1973PLC019786');
+  assert.deepEqual(r.ignored, ['CIN:']);
+  assert.deepEqual(r.cleaned, ['removed 8 spaces']);
+  assert.deepEqual(r.details, RELIANCE);
+});
+
+test('#84 a CIN after a label, with " - " between its parts', () => {
+  const r = checkLine('CIN: L17110 - MH - 1973 - PLC - 019786');
+  assertValid(r, 'CIN', 'L17110MH1973PLC019786');
+  assert.deepEqual(r.ignored, ['CIN:']);
+  assert.deepEqual(r.cleaned, ['removed 8 spaces', 'removed 4 hyphens']);
+});
+
+test('#85 two real numbers written with spaces are still two numbers', () => {
+  const r = checkLine('CIN: L17110 - MH - 1973 - PLC - 019786, LLPIN: ACP 2287');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has two numbers (L17110 - MH - 1973 - PLC - 019786 and ACP 2287). Put each one on its own line.');
+});
