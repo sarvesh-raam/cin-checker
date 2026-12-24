@@ -100,9 +100,11 @@ export const FIRST_YEAR = 1850;
 const WRONG_STATE_CODES = {
   CG: { fixes: ['CT'], note: 'CG is the ISO code for Chhattisgarh; MCA uses CT.' },
   UK: { fixes: ['UT', 'UR'], note: 'UK is the ISO code for Uttarakhand. MCA uses UT (newer) or UR (older).' },
+  LA: { fixes: ['LH'], note: 'LA isn\'t an MCA code. For Ladakh, MCA uses LH.' },
 };
 const WRONG_TYPE_CODES = {
   PVT: { fixes: ['PTC'], note: 'Did you mean PTC (private limited company)?' },
+  LTD: { fixes: [], note: 'A limited company\'s code is PLC (public) or PTC (private).' },
   LLP: { fixes: [], note: 'LLPs get an LLPIN (like AAA-1234), not a CIN.' },
 };
 

@@ -593,3 +593,19 @@ test('#66 five numbers on one line: the message names three, then "and 2 more"',
   assert.equal(r.message,
     'This line has 5 numbers (L17110MH1973PLC019786, AAA-1234, AAB-1234 and 2 more). Put each one on its own line.');
 });
+
+test('#76 LA is not an MCA code; LH is suggested for Ladakh', () => {
+  const r = checkLine('U15490LA2022PTC011306');
+  assert.equal(r.result, 'invalid');
+  assert.deepEqual(problemsOf(r), [{ position: '7–8', found: 'LA', hints: ['LH'] }]);
+  assert.match(r.problems[0].note, /For Ladakh, MCA uses LH/);
+  assert.deepEqual(r.suggestions, ['U15490LH2022PTC011306']);
+});
+
+test('#77 LTD is not a type code: a note naming PLC and PTC, no suggestion', () => {
+  const r = checkLine('L17110MH1973LTD019786');
+  assert.equal(r.result, 'invalid');
+  assert.deepEqual(problemsOf(r), [{ position: '13–15', found: 'LTD', hints: [] }]);
+  assert.match(r.problems[0].note, /PLC \(public\) or PTC \(private\)/);
+  assert.deepEqual(r.suggestions, []);
+});
