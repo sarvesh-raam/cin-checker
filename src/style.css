@@ -320,7 +320,10 @@ textarea::placeholder { color: var(--text-muted); }
   text-align: left;
 }
 button.row-head { cursor: pointer; touch-action: manipulation; }
-button.row-head:hover { background: var(--surface); }
+/* Grey only under a mouse: on a phone a tapped row would stay grey. */
+@media (hover: hover) {
+  button.row-head:hover { background: var(--surface); }
+}
 
 .row-line {
   grid-area: line;
