@@ -5,24 +5,8 @@
 import { checkList, COMPANY_TYPES } from './checker.js';
 import {
   RESULT_NAMES, shorten, notesOf, CIN_PARTS, LLPIN_PARTS, typeName, problemText,
-  openRowsAtStart, reasonOf, toCsv,
+  openRowsAtStart, reasonOf, toCsv, EXAMPLE,
 } from './results.js';
-
-// ---------------------------------------------------------------------------
-// Words and parts
-// ---------------------------------------------------------------------------
-
-// "Try an example": one of each kind of result.
-const EXAMPLE = [
-  'L17110MH1973PLC019786',
-  'U72900CG2015PTC123456',
-  'AAA-1234',
-  'CIN \u2013 U62099ME2026PTC474086',
-  'L72900KA2015PTC123456',
-  'u72900ka2o15ptc123456',
-  '27ABCDE1234F1Z5',
-  'L17110MH1973PLC01978',
-].join('\n');
 
 // ---------------------------------------------------------------------------
 // The page

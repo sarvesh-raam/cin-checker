@@ -1,6 +1,6 @@
 # Test cases for the CIN / LLPIN checker
 
-This file has two parts: the agreed rules for the checker, and 78 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–78 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
+This file has two parts: the agreed rules for the checker, and 79 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–79 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
 
 ## How to read the tables
 
@@ -211,6 +211,7 @@ The user is always told what was cleaned or ignored.
 | 76 | `U15490LA2022PTC011306` | Invalid | Positions 7–8: found "LA", which isn't a state or ROC code. LA isn't an MCA code. For Ladakh, MCA uses LH. Suggested: `U15490LH2022PTC011306` | The real company has LH ([cin-format.md section 2](cin-format.md#2-state-and-roc-codes)). A 2026 Leh company has JK instead, but only LH is suggested. |
 | 77 | `L17110MH1973LTD019786` | Invalid | Positions 13–15: found "LTD", which isn't a company type code. A limited company's code is PLC (public) or PTC (private). No suggestion. | Research: `PVT`, `LTD` and `LLP` aren't in any code list ([cin-format.md section 4](cin-format.md#4-company-type-codes-positions-1315)). Which one was meant isn't known, so no number is suggested. |
 | 78 | `L17110MH1973PLC0L9786` | Invalid | Position 17: found "L", expected a digit. Did you mean "1"? Suggested: `L17110MH1973PLC019786` | L typed instead of 1, like case 36's O for 0. A small l works the same way, because the number is changed to capitals first. |
+| 79 | `U62013MH2023PTC411571` | Valid format | Unlisted · Maharashtra · 2023 · Private limited company · industry 62013 · reg. no. 411571 | FileSure's own CIN. It's the first line of "Try an example". |
 
 ## 10. The page
 

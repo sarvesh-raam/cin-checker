@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkLine, checkList } from '../src/checker.js';
 import {
-  shorten, notesOf, SHOWN_LENGTH, openRowsAtStart, reasonOf, OPEN_LIMIT, toCsv, csvCell,
+  shorten, notesOf, SHOWN_LENGTH, openRowsAtStart, reasonOf, OPEN_LIMIT, toCsv, csvCell, EXAMPLE,
 } from '../src/results.js';
 
 // A pasted list of n copies of one line.
@@ -91,4 +91,20 @@ test('#75 CSV: byte-order mark, CR LF line ends, commas stay inside their cell',
   assert.ok(csv.endsWith('\r\n'));
   assert.equal(csv.split('\r\n').length, 4, 'header, 2 rows, then the final line end');
   assert.match(csv, /"L17110MH1973PLC019786, AAA-1234"/);
+});
+
+test('#79 "Try an example" starts with FileSure\'s own CIN, and shows every kind of result', () => {
+  const results = checkList(EXAMPLE);
+  assert.equal(results[0].input, 'U62013MH2023PTC411571');
+  assert.equal(results[0].result, 'valid');
+  assert.deepEqual(results[0].details, {
+    listing: 'Unlisted',
+    state: 'Maharashtra',
+    year: 2023,
+    companyType: 'Private limited company',
+    industryCode: '62013',
+    registrationNumber: '411571',
+  });
+  const kinds = new Set(results.map((r) => r.result));
+  assert.deepEqual([...kinds].sort(), ['invalid', 'valid', 'warning']);
 });
