@@ -2,8 +2,10 @@
 // All the checking happens in checker.js. This file only displays; the words it
 // shows for each result come from results.js.
 
-import { checkList, STATE_CODES, COMPANY_TYPES } from './checker.js';
-import { shorten, notesOf } from './results.js';
+import { checkList, COMPANY_TYPES } from './checker.js';
+import {
+  shorten, notesOf, CIN_PARTS, LLPIN_PARTS, typeName, problemText, openRowsAtStart, reasonOf,
+} from './results.js';
 
 // ---------------------------------------------------------------------------
 // Words and parts
@@ -15,21 +17,6 @@ const RESULT_NAMES = {
   warning: 'Valid format + warning',
   invalid: 'Invalid',
 };
-
-// The boxes a number is split into. start/end are positions in the cleaned
-// number (0-based, end not included). meaning() gives the label under the box.
-const CIN_PARTS = [
-  { name: 'Listing', start: 0, end: 1, meaning: (code) => (code === 'L' ? 'Listed' : 'Unlisted') },
-  { name: 'Industry code', start: 1, end: 6 },
-  { name: 'State', start: 6, end: 8, meaning: (code) => STATE_CODES[code] },
-  { name: 'Year', start: 8, end: 12 },
-  { name: 'Type', start: 12, end: 15, meaning: (code) => typeName(code, 'Sources differ, see below') },
-  { name: 'Reg. no.', start: 15, end: 21 },
-];
-const LLPIN_PARTS = [ // position 4 is the hyphen
-  { name: 'Letters', start: 0, end: 3 },
-  { name: 'Digits', start: 4, end: 8 },
-];
 
 // "Try an example": one of each kind of result.
 const EXAMPLE = [
@@ -59,6 +46,7 @@ const stale = document.querySelector('#stale');
 
 const HINT_TEXT = hint.textContent;
 let results = []; // the latest results, so a row's details can be drawn when it's opened
+let openProblems = true; // whether rows that need fixing start open (rule 19)
 let checkedText = ''; // the list as it was when it was last checked
 
 side.innerHTML = renderSample();
@@ -116,6 +104,7 @@ function check() {
   side.innerHTML = renderCounts(counts);
   side.hidden = results.length === 1; // one number needs no counts
   filters.innerHTML = results.length > 1 ? renderFilters(counts) : '';
+  openProblems = openRowsAtStart(results);
   list.innerHTML = results.map((r, index) => renderRow(r, index)).join('');
   resultsSection.hidden = false;
   status.textContent = `${number(results.length)} checked: ${number(counts.valid)} valid format, ` +
@@ -195,16 +184,19 @@ function renderFilters(counts) {
     ${counts.valid ? button('valid', 'Valid', counts.valid) : ''}`;
 }
 
-// One row of the list. Rows that need attention start open; valid ones start closed.
-// A single result is always open and has nothing to click.
+// One row of the list. Rows that need attention start open, unless there are more
+// than 20 (rule 19); valid ones start closed. A closed row that needs attention shows
+// its reason in one line. A single result is always open and has nothing to click.
 function renderRow(r, index) {
   const single = results.length === 1;
-  const open = single || r.result !== 'valid';
+  const open = single || (r.result !== 'valid' && openProblems);
+  const reason = !open && r.result !== 'valid' ? reasonOf(r) : '';
   const headInside = `
     <span class="row-line">${r.line}</span>
     <span class="row-main">
       <span class="row-number" translate="no">${esc(r.value || shorten(r.input.trim()))}</span>
       ${summaryOf(r) ? `<span class="row-summary">${esc(summaryOf(r))}</span>` : ''}
+      ${reason ? `<span class="row-reason">${esc(reason)}</span>` : ''}
       ${notesOf(r) ? `<span class="row-notes">${esc(notesOf(r))}</span>` : ''}
     </span>
     <span class="pill pill-${r.result}"><span class="dot"></span>${RESULT_NAMES[r.result]}</span>`;
@@ -273,12 +265,7 @@ function renderSplit(r) {
 
 // One problem: which part, what was found, what was expected, and any hint.
 function renderProblem(r, p, showHints) {
-  const parts = r.kind === 'CIN' ? CIN_PARTS : LLPIN_PARTS;
-  const part = p.start === null ? null : parts.find((x) => p.start >= x.start && p.end <= x.end);
-  let text = part
-    ? `${part.name} (position${p.position.includes('\u2013') ? 's' : ''} ${p.position}): found \u201C${p.found}\u201D, expected ${p.expected}.`
-    : `Found ${p.found}, expected ${p.expected}.`;
-  if (p.note) text += ` ${p.note}`;
+  let text = problemText(r, p);
   if (showHints && p.hints.length) text += ` Did you mean ${p.hints.map((h) => `\u201C${h}\u201D`).join(' or ')}?`;
   return `<li><span class="icon" aria-hidden="true">\u00D7</span>${esc(text)}</li>`;
 }
@@ -289,12 +276,6 @@ function summaryOf(r) {
   if (r.kind === 'LLPIN') return 'LLP';
   const d = r.details;
   return [d.listing, d.state, d.year, typeName(r.value.slice(12, 15), `${r.value.slice(12, 15)} (sources differ)`)].join(' \u00B7 ');
-}
-
-// A company type's name; for the three disputed codes, a short stand-in.
-function typeName(code, ifDisputed) {
-  const name = COMPANY_TYPES[code];
-  return name.startsWith('Sources differ') ? ifDisputed : name;
 }
 
 function esc(text) {

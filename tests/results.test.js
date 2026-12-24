@@ -3,8 +3,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkLine } from '../src/checker.js';
-import { shorten, notesOf, SHOWN_LENGTH } from '../src/results.js';
+import { checkLine, checkList } from '../src/checker.js';
+import { shorten, notesOf, SHOWN_LENGTH, openRowsAtStart, reasonOf, OPEN_LIMIT } from '../src/results.js';
+
+// A pasted list of n copies of one line.
+const repeated = (line, n) => Array(n).fill(line).join('\n');
 
 test('#67 a very long line is cut to 60 characters, then "…"', () => {
   assert.equal(SHOWN_LENGTH, 60);
@@ -24,4 +27,32 @@ test('#68 long ignored text is cut in the notes', () => {
   const r = checkLine(`CIN: L17110MH1973PLC019786 ${address}`);
   assert.equal(r.result, 'valid');
   assert.equal(notesOf(r), `Ignored: \u201CCIN:\u201D, \u201C${address.slice(0, 60)}\u2026\u201D`);
+});
+
+test('#69 rows that need fixing start open up to 20, closed from 21; valid rows don\'t count', () => {
+  assert.equal(OPEN_LIMIT, 20);
+  const valid = repeated('L17110MH1973PLC019786', 500);
+  const invalid = (n) => repeated('U72900CG2015PTC123456', n);
+  assert.equal(openRowsAtStart(checkList(invalid(20))), true);
+  assert.equal(openRowsAtStart(checkList(invalid(21))), false);
+  assert.equal(openRowsAtStart(checkList(`${valid}\n${invalid(20)}`)), true);
+  assert.equal(openRowsAtStart(checkList(repeated('L72900KA2015PTC123456', 21))), false, 'warnings count too');
+});
+
+test('#70 one problem: the reason is the same words as in the open row', () => {
+  assert.equal(reasonOf(checkLine('U72900CG2015PTC123456')),
+    'State (positions 7\u20138): found \u201CCG\u201D, expected an MCA state or ROC code, such as MH or DL. ' +
+    'CG is the ISO code for Chhattisgarh; MCA uses CT.');
+});
+
+test('#71 two problems: the count, then the first one', () => {
+  assert.equal(reasonOf(checkLine('L1711OMH1973PLCO19786')),
+    '2 problems. Industry code (position 6): found \u201CO\u201D, expected a digit.');
+});
+
+test('#72 no problems: the message, or the warning', () => {
+  assert.equal(reasonOf(checkLine('27ABCCD1234E1Z5')),
+    'This looks like a GSTIN (GST registration number), not a CIN or LLPIN.');
+  assert.match(reasonOf(checkLine('L72900KA2015PTC123456')), /^Listed \(L\) but a private company \(PTC\)/);
+  assert.match(reasonOf(checkLine('L72900KA2015PTC000000')), /^2 warnings\. Listed \(L\)/);
 });

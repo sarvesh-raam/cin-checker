@@ -1,6 +1,6 @@
 # Test cases for the CIN / LLPIN checker
 
-This file has two parts: the agreed rules for the checker, and 68 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–68 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
+This file has two parts: the agreed rules for the checker, and 72 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–72 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
 
 ## How to read the tables
 
@@ -91,6 +91,7 @@ This file has two parts: the agreed rules for the checker, and 68 test inputs wi
 ### The page
 
 18. **Long text is cut short.** Text from the user shown in the results (a line with no number in it, or ignored text) is cut to 60 characters, ending with "…". A "two numbers" message names at most three numbers, then "and N more".
+19. **Big lists.** Rows that need fixing (invalid, or valid with a warning) start open, and valid rows start closed. If more than 20 rows need fixing, they start closed too, each with its reason in one line under the number: the message, or the first problem or warning, with the count when there's more than one.
 
 ---
 
@@ -215,3 +216,7 @@ These are checked in `tests/results.test.js`, without a browser.
 |---|---|---|---|
 | 67 | A line of 100 `x` characters | The row shows the first 60, then "…". | Rule 18. |
 | 68 | `CIN: L17110MH1973PLC019786`, then a space and a 76-character address | Ignored: "CIN:" and the first 60 characters of the address, then "…". | Rule 18. |
+| 69 | 20 invalid numbers, then 21 invalid numbers (plus any number of valid ones) | 20: they start open. 21: they start closed, each with a one-line reason. | Rule 19. Valid rows don't count towards the 20. |
+| 70 | `U72900CG2015PTC123456` in a big list | State (positions 7–8): found "CG", expected an MCA state or ROC code, such as MH or DL. CG is the ISO code for Chhattisgarh; MCA uses CT. | The same words as in the open row, kept to one line. |
+| 71 | `L1711OMH1973PLCO19786` in a big list | 2 problems. Industry code (position 6): found "O", expected a digit. | |
+| 72 | `27ABCCD1234E1Z5` and `L72900KA2015PTC123456` in a big list | The GSTIN message; the "Listed (L) but a private company (PTC)…" warning. | A message or a warning is the reason when there's no problem. |

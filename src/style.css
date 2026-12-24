@@ -330,6 +330,11 @@ button.row-head:hover { background: var(--surface); }
   overflow-wrap: anywhere;
 }
 .row-summary { color: var(--text-body); }
+.row-reason {                        /* a closed row's problem, kept to one line */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .row-notes {
   font: 400 12px/18px var(--sans);
   color: var(--text-muted);
