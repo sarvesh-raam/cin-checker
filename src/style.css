@@ -467,6 +467,15 @@ button.row-head:hover { background: var(--surface); }
   color: var(--text-muted);
 }
 
+/* ---- Phones turned sideways, small tablets ------------------------------- */
+
+/* Side by side, the paste box would be too narrow for a CIN. One column instead,
+   with the card (the counts after a check) under the box. Phones hide the card. */
+@media (max-width: 900px) {
+  .top { display: block; }
+  .side { margin-top: 24px; }
+}
+
 /* ---- Phones -------------------------------------------------------------- */
 
 @media (max-width: 640px) {

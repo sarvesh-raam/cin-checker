@@ -47,6 +47,7 @@ How the CIN / LLPIN checker should look so it can sit next to FileSure's [compli
 
 - **Spacing scale:** 4, 8, 12, 16, 24, 32, 40, 48px.
 - **Content:** max 1200px wide. Padding is 48px top and 32px sides; on phones (≤ 640px), 24px and 16px.
+- **Up to 900px wide** (a phone turned sideways, small tablets): one column, with the card under the paste box, 24px below it. Side by side, the box would be too narrow for a CIN. **[ours]**
 - **Corners:** buttons 6px, fields 10px, cards 14px, pills fully round.
 - **Cards:** white, 1px `#e5e7eb` border, 14px corners, 16px padding, shadow `0 2px 20px rgba(0,0,0,.04)`.
 
