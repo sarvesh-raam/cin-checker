@@ -514,7 +514,7 @@ test('#55 "Companies Act 2013" after the CIN is not a second number', () => {
   assert.equal(r.message, null);
 });
 
-test('#56 "Companies Act-2013": "Act" mixes capitals and small letters, so it is a word, not an LLPIN', () => {
+test('#56 "Companies Act-2013" next to a CIN: mixed letters next to another number are ignored', () => {
   const r = checkLine('CIN: L17110MH1973PLC019786 Companies Act-2013');
   assertValid(r, 'CIN', 'L17110MH1973PLC019786');
   assert.deepEqual(r.ignored, ['CIN:', 'Companies Act-2013']);
@@ -578,4 +578,11 @@ test('#64 no CIN is cut out of a 22-character one with hyphens between its parts
   assert.equal(r.result, 'invalid');
   assert.equal(r.value, null);
   assert.equal(r.kind, null);
+});
+
+test('#65 "LLPIN: Aaa-1234": mixed letters count as an LLPIN when there is no other number', () => {
+  const r = checkLine('LLPIN: Aaa-1234');
+  assertValid(r, 'LLPIN', 'AAA-1234');
+  assert.deepEqual(r.ignored, ['LLPIN:']);
+  assert.deepEqual(r.cleaned, ['changed to capital letters']);
 });

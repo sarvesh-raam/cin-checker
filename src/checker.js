@@ -289,14 +289,16 @@ function findNumbersInText(text) {
     if (/\p{Nd}/u.test(match[0])) found.push({ kind: 'CIN', raw: match[0], index: match.index });
   }
   // An LLPIN: 3 letters, an optional hyphen (or dash), 4 digits, not touching other letters or digits.
-  // Letters that mix capitals and small letters, like "Act-2013", are a word, not an LLPIN.
   const llpin = /(?<![\p{L}\p{Nd}])\p{L}{3}[-\u2010-\u2015\u2212]?\p{Nd}{4}(?![\p{L}\p{Nd}])/gu;
   for (const match of text.matchAll(llpin)) {
     const letters = match[0].slice(0, 3);
     const mixedCase = letters !== letters.toUpperCase() && letters !== letters.toLowerCase();
-    if (!mixedCase) found.push({ kind: 'LLPIN', raw: match[0], index: match.index });
+    found.push({ kind: 'LLPIN', raw: match[0], index: match.index, mixedCase });
   }
-  return found.sort((a, b) => a.index - b.index);
+  // Letters that mix capitals and small letters, like "Act-2013", are probably a word.
+  // They're ignored when there's another number on the line.
+  const others = found.filter((f) => !f.mixedCase);
+  return (others.length > 0 ? others : found).sort((a, b) => a.index - b.index);
 }
 
 // Step 5: say what the line looks like when there's no CIN or LLPIN in it.
