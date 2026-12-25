@@ -19,6 +19,12 @@ test('#80 if the script can\'t run, the page says it couldn\'t load', () => {
   assert.match(app, /^window\.pageReady = true;$/m);
 });
 
+test('#89 every row is drawn, so a full-page screenshot shows them all', () => {
+  // content-visibility: auto skips drawing rows that are off screen; they came out blank.
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /content-visibility/);
+});
+
 test('#91 Clear doesn\'t send the form, and is turned off with the other buttons if the script can\'t run', () => {
   const button = html.match(/<button[^>]*id="clear"[^>]*>Clear<\/button>/)?.[0];
   assert.ok(button, 'there is a Clear button');
@@ -39,8 +45,11 @@ test('#92 a shared link shows a title and a description, and no picture, so no F
   assert.doesNotMatch(html, /og:image|twitter:image/);
 });
 
-test('#89 every row is drawn, so a full-page screenshot shows them all', () => {
-  // content-visibility: auto skips drawing rows that are off screen; they came out blank.
+test('#93 with JavaScript off, a line under the box says the page needs it, and there\'s no empty card', () => {
+  const form = html.match(/<form id="form"[\s\S]*?<\/form>/)[0];
+  assert.match(form, /<noscript><p class="hint error">This page needs JavaScript\. Turn it on, then reload the page\.<\/p><\/noscript>/);
+  // The card beside the box is filled by app.js. :empty only hides it if there's nothing at all inside.
+  assert.match(html, /<aside id="side" class="card side"><\/aside>/);
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(css, /content-visibility/);
+  assert.match(css, /^\.side:empty \{ display: none; \}$/m);
 });

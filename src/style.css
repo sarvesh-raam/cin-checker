@@ -222,6 +222,9 @@ textarea::placeholder { color: var(--text-muted); }
 
 /* ---- The card beside the paste box --------------------------------------- */
 
+/* app.js fills it. Without JavaScript it stays empty, so it's hidden (rule 21). */
+.side:empty { display: none; }
+
 .counts {
   margin: 8px 0 0;
   padding: 0;
