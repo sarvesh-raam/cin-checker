@@ -1,6 +1,6 @@
 # Test cases for the CIN / LLPIN checker
 
-This file has two parts: the agreed rules for the checker, and 89 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–89 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
+This file has two parts: the agreed rules for the checker, and 90 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–90 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
 
 ## How to read the tables
 
@@ -8,7 +8,7 @@ This file has two parts: the agreed rules for the checker, and 89 test inputs wi
 - **Positions** are counted from 1 in the cleaned number. In an LLPIN, positions 1–3 are letters, position 4 is the hyphen, and positions 5–8 are digits.
 - **Real** means a CIN or LLPIN found during research (sources in [cin-format.md](cin-format.md)). **Made up** means invented for the test. A made-up number may or may not belong to a real company. That doesn't matter, because the checker only checks format.
 - **`{Y}` means the current year** in India time when the test runs. `{Y+1}` is the year after. The example values in brackets assume today, 24 December 2026, so `{Y}` = 2026. **No test hard-codes a year as "the future".**
-- For a valid CIN, "what the user sees" lists: listing · state · year · company type · industry code · registration number.
+- For a valid CIN, "what the user sees" lists: listing · state · year · company type · industry code · registration number. On the page, every valid result also starts with **Company** or **LLP** (rule 2); the tables leave it out.
 
 ---
 
@@ -17,7 +17,7 @@ This file has two parts: the agreed rules for the checker, and 89 test inputs wi
 ### Results and wording
 
 1. **Three results:** Valid format, Valid format + warning, Invalid.
-2. **"Valid" means the format is right, nothing more.** Each result shows details plainly ("Listed", "Maharashtra", …). This line appears once, under the results:
+2. **"Valid" means the format is right, nothing more.** Each result shows details plainly ("Listed", "Maharashtra", …). Every valid result, with or without a warning, starts with **Company** (a CIN) or **LLP** (an LLPIN), because FileSure's brief asks for "company or LLP". It's in the row and in the CSV. An invalid number gets neither, because we can't be sure what it was meant to be. This line appears once, under the results:
    > Valid format means the number is built correctly. It doesn't confirm that the company exists or that this is still its CIN. Details such as listed/unlisted, state and company type are read from the number itself and may be out of date, because a CIN changes when a company lists, converts or moves state. Check MCA's master data to be sure.
 3. **Warnings, and only these:**
    - Listed (`L`) with a private company type: `PTC`, `OPC`, `FTC` or `ULT`.
@@ -92,7 +92,7 @@ This file has two parts: the agreed rules for the checker, and 89 test inputs wi
 
 18. **Long text is cut short.** Text from the user shown in the results (a line with no number in it, or ignored text) is cut to 60 characters, ending with "…". A "two numbers" message names at most three numbers, then "and N more".
 19. **Big lists.** Rows that need fixing (invalid, or valid with a warning) start open, and valid rows start closed. If more than 20 rows need fixing, they start closed too, each with its reason in one line under the number: the message, or the first problem or warning, with the count when there's more than one.
-20. **Download CSV.** One row per checked line, in the order pasted, whatever the filter. Columns: Line, As pasted (the whole line, not cut short), Number, Result, Listing, State, Year, Company type, Problems or warnings, Suggested fix, Notes. Industry code and registration number aren't columns of their own, because Excel would drop their leading zeros. The file is UTF-8 with a byte-order mark, so Excel shows "–" and "·" correctly. **Pasted text can't run as a formula:** every cell is in double quotes, and a cell that starts with `=`, `+`, `-`, `@`, a space or a tab (or a full-width `＝ ＋ － ＠`) gets a `'` in front, so the spreadsheet shows it as text. **The file always matches the checked list:** when the list is edited after a check, the button is off until the next check.
+20. **Download CSV.** One row per checked line, in the order pasted, whatever the filter. Columns: Line, As pasted (the whole line, not cut short), Number, Result, Company or LLP, Listing, State, Year, Company type, Problems or warnings, Suggested fix, Notes. Industry code and registration number aren't columns of their own, because Excel would drop their leading zeros. The file is UTF-8 with a byte-order mark, so Excel shows "–" and "·" correctly. **Pasted text can't run as a formula:** every cell is in double quotes, and a cell that starts with `=`, `+`, `-`, `@`, a space or a tab (or a full-width `＝ ＋ － ＠`) gets a `'` in front, so the spreadsheet shows it as text. **The file always matches the checked list:** when the list is edited after a check, the button is off until the next check.
 21. **If the page can't run its script** (an old browser, or a file that didn't download), it says "This page couldn’t load. Reload it, or try an up-to-date browser." under the box, and its buttons are turned off. The pasted list never goes into the address bar: the box has no name, so the browser has nothing to send.
 22. **Very big lists are drawn 500 rows at a time.** Under the list, "Show more (N left)" draws the next 500. The counts, the filters and the CSV always cover the whole list: a filter picks its rows from the whole list, then shows the first 500 of them. Changing the filter puts the rows back as they started, open or closed. Every row that's shown is drawn in full, even off screen, so a full-page screenshot shows them all.
 
@@ -232,7 +232,7 @@ These are checked in `tests/results.test.js` and `tests/page.test.js`, without a
 | 70 | `U72900CG2015PTC123456` in a big list | State (positions 7–8): found "CG", expected an MCA state or ROC code, such as MH or DL. CG is the ISO code for Chhattisgarh; MCA uses CT. | The same words as in the open row, kept to one line. |
 | 71 | `L1711OMH1973PLCO19786` in a big list | 2 problems. Industry code (position 6): found "O", expected a digit. | |
 | 72 | `27ABCCD1234E1Z5` and `L72900KA2015PTC123456` in a big list | The GSTIN message; the "Listed (L) but a private company (PTC)…" warning. | A message or a warning is the reason when there's no problem. |
-| 73 | `CIN: L17110MH1973PLC019786`, then Download CSV | A header row, then `"1","CIN: L17110MH1973PLC019786","L17110MH1973PLC019786","Valid format","Listed","Maharashtra","1973","Public limited company","","","Ignored: “CIN:”"` | Rule 20. |
+| 73 | `CIN: L17110MH1973PLC019786`, then Download CSV | A header row, then `"1","CIN: L17110MH1973PLC019786","L17110MH1973PLC019786","Valid format","Company","Listed","Maharashtra","1973","Public limited company","","","Ignored: “CIN:”"` | Rule 20. |
 | 74 | `=HYPERLINK("http://example.com","Click")` and lines starting with `+`, `-`, `@`, a tab, a space or `＝` | Each "As pasted" cell starts with `'`, and the quotes inside are doubled, so nothing runs as a formula. | Rule 20. CSV injection. |
 | 75 | Any list | The file starts with a byte-order mark, lines end with CR LF, and a comma inside a cell doesn't start a new column. | Rule 20. What Excel expects. |
 | 80 | The page's script fails to load (for example, an older iPhone that can't read it), then Check | The message under the box, and both buttons are off. The address bar stays the same, and the list stays in the box. | Rule 21. In a browser: checked by making app.js fail. With JavaScript turned off there's no message, but Check only adds "?" to the address. |
@@ -240,3 +240,4 @@ These are checked in `tests/results.test.js` and `tests/page.test.js`, without a
 | 87 | 1,200 lines, every third one invalid | 500 rows, then "Show more (700 left)". The counts say 1,200 checked, 400 invalid. The Invalid filter shows all 400, from the whole list, with no Show more. The CSV has all 1,200 rows. | Rule 22. The drawing was checked in a browser, also with 10,000 lines in WebKit. |
 | 88 | Try an example | 8 lines, which fit the 8-line box with no scrolling. FileSure's CIN first (case 79), and at least one Valid format, one Valid format + warning and one Invalid. | Was 9 lines, so the last one was hidden. |
 | 89 | Try an example on a phone, then take a full-page screenshot | All 8 rows are drawn in the screenshot. | Rule 22. Rows off screen used to be skipped (`content-visibility: auto`), so they came out blank. `tests/page.test.js` checks that style.css doesn't skip rows; the screenshot was checked in WebKit at iPhone size. |
+| 90 | `L17110MH1973PLC019786`, `AAA-1234`, `L72900KA2015PTC123456`, `U72900CG2015PTC123456` and `AAA-12345` | Under each valid number, Company or LLP comes first: "Company · Listed · Maharashtra · 1973 · Public limited company", "LLP", and "Company · Listed · Karnataka · …" for the one with a warning. The two invalid ones say neither. In the CSV, the "Company or LLP" column (after Result) has Company, LLP, Company, then two blanks. | Rule 2. |

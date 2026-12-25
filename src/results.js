@@ -45,6 +45,23 @@ export function typeName(code, ifDisputed) {
   return name.startsWith('Sources differ') ? ifDisputed : name;
 }
 
+// Whether a valid number is a company's (a CIN) or an LLP's (an LLPIN), as FileSure's brief
+// asks (rule 2). Empty when it's invalid: then we can't be sure what it was meant to be.
+export function companyOrLlp(r) {
+  if (r.result === 'invalid') return '';
+  return r.kind === 'CIN' ? 'Company' : 'LLP';
+}
+
+// The short line under a valid number, e.g.
+// "Company · Listed · Maharashtra · 1973 · Public limited company", or "LLP".
+export function summaryOf(r) {
+  if (r.result === 'invalid') return '';
+  if (r.kind === 'LLPIN') return companyOrLlp(r);
+  const d = r.details;
+  const type = r.value.slice(12, 15);
+  return [companyOrLlp(r), d.listing, d.state, d.year, typeName(type, `${type} (sources differ)`)].join(' \u00B7 ');
+}
+
 // One problem in words: which part, what was found, what was expected (rule 14).
 export function problemText(r, p) {
   const parts = r.kind === 'CIN' ? CIN_PARTS : LLPIN_PARTS;
@@ -100,7 +117,7 @@ export function notesOf(r) {
 
 // The CSV download (rule 20): one row per checked line, for Excel. Industry code and
 // registration number aren't columns of their own, because Excel drops leading zeros.
-const CSV_COLUMNS = ['Line', 'As pasted', 'Number', 'Result', 'Listing', 'State', 'Year',
+const CSV_COLUMNS = ['Line', 'As pasted', 'Number', 'Result', 'Company or LLP', 'Listing', 'State', 'Year',
   'Company type', 'Problems or warnings', 'Suggested fix', 'Notes'];
 
 export function toCsv(results) {
@@ -109,6 +126,7 @@ export function toCsv(results) {
     r.input,
     r.value || '',
     RESULT_NAMES[r.result],
+    companyOrLlp(r),
     r.details?.listing || '',
     r.details?.state || '',
     r.details?.year || '',

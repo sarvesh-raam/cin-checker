@@ -4,7 +4,7 @@
 
 import { checkList, COMPANY_TYPES } from './checker.js';
 import {
-  RESULT_NAMES, shorten, notesOf, CIN_PARTS, LLPIN_PARTS, typeName, problemText,
+  RESULT_NAMES, shorten, notesOf, CIN_PARTS, LLPIN_PARTS, summaryOf, problemText,
   openRowsAtStart, reasonOf, toCsv, EXAMPLE, ROWS_AT_A_TIME, resultsFor,
 } from './results.js';
 
@@ -283,14 +283,6 @@ function renderProblem(r, p, showHints) {
   let text = problemText(r, p);
   if (showHints && p.hints.length) text += ` Did you mean ${p.hints.map((h) => `\u201C${h}\u201D`).join(' or ')}?`;
   return `<li><span class="icon" aria-hidden="true">\u00D7</span>${esc(text)}</li>`;
-}
-
-// The short line under a valid number, e.g. "Listed · Maharashtra · 1973 · Public limited company".
-function summaryOf(r) {
-  if (r.result === 'invalid') return '';
-  if (r.kind === 'LLPIN') return 'LLP';
-  const d = r.details;
-  return [d.listing, d.state, d.year, typeName(r.value.slice(12, 15), `${r.value.slice(12, 15)} (sources differ)`)].join(' \u00B7 ');
 }
 
 function esc(text) {

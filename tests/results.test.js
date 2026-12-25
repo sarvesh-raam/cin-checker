@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { checkLine, checkList } from '../src/checker.js';
 import {
   shorten, notesOf, SHOWN_LENGTH, openRowsAtStart, reasonOf, OPEN_LIMIT, toCsv, csvCell, EXAMPLE,
-  ROWS_AT_A_TIME, resultsFor,
+  ROWS_AT_A_TIME, resultsFor, summaryOf,
 } from '../src/results.js';
 
 // A pasted list of n copies of one line.
@@ -65,11 +65,11 @@ const csvLines = (text) => toCsv(checkList(text)).slice(1).trimEnd().split('\r\n
 
 test('#73 CSV: a header row, then one row per checked line', () => {
   assert.deepEqual(csvLines('CIN: L17110MH1973PLC019786'), [
-    '"Line","As pasted","Number","Result","Listing","State","Year","Company type","Problems or warnings","Suggested fix","Notes"',
-    '"1","CIN: L17110MH1973PLC019786","L17110MH1973PLC019786","Valid format","Listed","Maharashtra","1973","Public limited company","","","Ignored: \u201CCIN:\u201D"',
+    '"Line","As pasted","Number","Result","Company or LLP","Listing","State","Year","Company type","Problems or warnings","Suggested fix","Notes"',
+    '"1","CIN: L17110MH1973PLC019786","L17110MH1973PLC019786","Valid format","Company","Listed","Maharashtra","1973","Public limited company","","","Ignored: \u201CCIN:\u201D"',
   ]);
   const [, invalid] = csvLines('U72900CG2015PTC123456');
-  assert.match(invalid, /"Invalid","","","","","State \(positions 7\u20138\): found \u201CCG\u201D/);
+  assert.match(invalid, /"Invalid","","","","","","State \(positions 7\u20138\): found \u201CCG\u201D/);
   assert.match(invalid, /"U72900CT2015PTC123456",""$/);
 });
 
@@ -109,6 +109,32 @@ test('#79 #88 "Try an example": 8 lines, FileSure\'s own CIN first, and every ki
   });
   const kinds = new Set(results.map((r) => r.result));
   assert.deepEqual([...kinds].sort(), ['invalid', 'valid', 'warning']);
+});
+
+test('#90 every valid result says Company or LLP, on the page and in the CSV', () => {
+  const list = [
+    'L17110MH1973PLC019786', // valid CIN
+    'AAA-1234', // valid LLPIN
+    'L72900KA2015PTC123456', // CIN, valid with a warning
+    'U65910MH1995FLC012345', // CIN with a disputed type code
+    'U72900CG2015PTC123456', // invalid CIN
+    'AAA-12345', // invalid LLPIN
+    '27ABCCD1234E1Z5', // a GSTIN
+  ].join('\n');
+  const results = checkList(list);
+
+  assert.deepEqual(results.map(summaryOf), [
+    'Company \u00B7 Listed \u00B7 Maharashtra \u00B7 1973 \u00B7 Public limited company',
+    'LLP',
+    'Company \u00B7 Listed \u00B7 Karnataka \u00B7 2015 \u00B7 Private limited company',
+    'Company \u00B7 Unlisted \u00B7 Maharashtra \u00B7 1995 \u00B7 FLC (sources differ)',
+    '', '', '', // an invalid number says neither
+  ]);
+
+  const [header, ...rows] = csvLines(list).map((row) => row.slice(1, -1).split('","'));
+  const column = header.indexOf('Company or LLP');
+  assert.equal(column, 4, 'right after Result');
+  assert.deepEqual(rows.map((row) => row[column]), ['Company', 'LLP', 'Company', 'Company', '', '', '']);
 });
 
 test('#87 a big list: 500 rows at a time; counts, filters and the CSV cover the whole list', () => {
