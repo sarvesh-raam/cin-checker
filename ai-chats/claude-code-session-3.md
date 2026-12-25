@@ -1,6 +1,6 @@
 # Claude Code, session 3
 
-Copied from the Claude Code window and split into prompt and replies by a script. The wording is unchanged. Claude Code itself shortens some long command outputs with "…".
+Copied from the Claude Code window and split into prompts and replies by a script. The wording is unchanged. Claude Code itself shortens some long command outputs with "…".
 
 ```text
 /clear
@@ -3025,3 +3025,961 @@ One extra fix: with JavaScript off, an empty bordered card showed beside the box
 An expected test answer changed: test case 73's expected CSV line changed because you asked for the new column. No test was edited just to make it pass.
 
 For LLPs, "Company type" still says "LLP" in the CSV, as before, so it now repeats the new column.
+
+---
+
+## My prompt 2
+
+```text
+two small fixes:
+
+1. a good cin followed by "COMPANIES ACT-2013" in capitals says two numbers. if
+   COMPANIES comes right before it, treat it as the act and ignore it. ACT-2013
+   on its own should still be an llpin, and two real numbers should still say
+   two numbers. add tests, and remove this from the known limits in the readme
+   and docs.
+2. the small labels under the boxes are 11px but our style note says 12. fix
+   it and check it still fits on a small phone.
+
+commit separately with my name only, push and check the live page.
+```
+
+---
+
+**Claude:**
+
+Two fixes, each in its own commit. First I'll read the code that finds numbers inside a line and every place the "COMPANIES ACT-2013" limit is written down.
+
+```text
+
+Bash Read the checker's line-reading and number-finding code
+IN
+git status -sb | head -1 && git log --oneline -3 && sed -n 186,225p src/checker.js && sed -n 285,320p src/checker.js
+
+OUT
+## main...origin/main
+73d24a6 Say the page needs JavaScript when it's turned off
+d94fe0d Add a title and description for shared links
+69e2cfd Add a Clear button that empties the box and the results
+    result.result = 'skipped';
+    return result;
+  }
+
+  // Step 2: the whole line, ignoring spaces, dots, hyphens and dashes, is one number.
+  // Only here, or in step 3, is the number changed to capitals.
+  const whole = readNumber(text, result.cleaned);
+  if (whole) return checkNumber(result, whole.kind, whole.value, today);
+
+  // Step 3: exactly one CIN or LLPIN stands on its own in the line.
+  // The number is cleaned as in step 2; the text around it is ignored, exactly as pasted.
+  const found = findNumbersInText(text);
+  if (found.length === 1) {
+    const { raw, index } = found[0];
+    result.ignored = [text.slice(0, index), text.slice(index + raw.length)]
+      .map((part) => part.trim())
+      .filter((part) => part !== '');
+    const number = readNumber(raw, result.cleaned);
+    return checkNumber(result, number.kind, number.value, today);
+  }
+
+  // Step 4: two or more numbers on one line. At most three are named, so a long line
+  // makes a short message (rule 18).
+  if (found.length > 1) {
+    const list = found.map((f) => f.raw);
+    const count = list.length === 2 ? 'two' : String(list.length);
+    const shown = list.length > 3
+      ? `${list.slice(0, 3).join(', ')} and ${list.length - 3} more`
+      : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
+    result.message = `This line has ${count} numbers (${shown}). Put each one on its own line.`;
+    return result;
+  }
+
+  // Step 5: no CIN or LLPIN found. Say what it looks like instead.
+  return explainUnrecognised(result, text);
+}
+
+// The current year in India (IST = UTC+5:30, no daylight saving), rule 11.
+// Uses the moment in time, not the device's time zone.
+export function currentYearInIndia(today = new Date()) {
+
+// Step 3: CINs and LLPINs that stand on their own inside a longer line.
+// A run of 22 letters/digits is not a CIN, and no CIN is cut out of it.
+function findNumbersInText(text) {
+  const found = [];
+  // A CIN: its six parts (1, 5, 2, 4, 3 and 6 letters/digits), with a GAP between parts,
+  // as in "L17110-MH-1973-PLC-019786". Not touching other letters or digits, and with
+  // at least one digit.
+  const part = (n) => String.raw`[\p{L}\p{Nd}]{${n}}`;
+  const cin = new RegExp(String.raw`(?<![\p{L}\p{Nd}])` +
+    [1, 5, 2, 4, 3, 6].map(part).join(GAP) +
+    String.raw`(?![\p{L}\p{Nd}])`, 'gu');
+  for (const match of text.matchAll(cin)) {
+    if (/\p{Nd}/u.test(match[0])) found.push({ kind: 'CIN', raw: match[0], index: match.index });
+  }
+  // An LLPIN: 3 letters, a hyphen, a dash or nothing, then 4 digits, not touching other
+  // letters or digits. Spaces too, as in "LLPIN: AAA 1234", but only right after the
+  // word LLPIN, so that "Companies Act 2013" isn't taken for one.
+  const llpin = /(?<![\p{L}\p{Nd}])\p{L}{3}\s*(?:[-\u2010-\u2015\u2212]\s*)?\p{Nd}{4}(?![\p{L}\p{Nd}])/gu;
+  for (const match of text.matchAll(llpin)) {
+    const afterLabel = /LLPIN[^\p{L}\p{Nd}]*$/iu.test(text.slice(0, match.index));
+    if (/\s/.test(match[0]) && !afterLabel) continue;
+    const letters = match[0].slice(0, 3);
+    const mixedCase = letters !== letters.toUpperCase() && letters !== letters.toLowerCase();
+    found.push({ kind: 'LLPIN', raw: match[0], index: match.index, mixedCase });
+  }
+  // Letters that mix capitals and small letters, like "Act-2013", are probably a word.
+  // They're ignored when there's another number on the line.
+  const others = found.filter((f) => !f.mixedCase);
+  return (others.length > 0 ? others : found).sort((a, b) => a.index - b.index);
+}
+
+// Step 5: say what the line looks like when there's no CIN or LLPIN in it.
+function explainUnrecognised(result, text) {
+  const words = [...text.matchAll(WORD)].map((match) => match[0].toUpperCase());
+Bash Find every mention of the Act-2013 limit
+IN
+grep -n -i "ACT-2013\|ACT 2013\|act-2013\|known limit\|mixedCase\|COMPANIES" src/*.js tests/*.js README.md docs/*.md | cut -c1-260
+
+OUT
+src/checker.js:96:// Rule 11: the first company law in India, the Joint Stock Companies Act, is from 1850.
+src/checker.js:302:  // word LLPIN, so that "Companies Act 2013" isn't taken for one.
+src/checker.js:308:    const mixedCase = letters !== letters.toUpperCase() && letters !== letters.toLowerCase();
+src/checker.js:309:    found.push({ kind: 'LLPIN', raw: match[0], index: match.index, mixedCase });
+src/checker.js:311:  // Letters that mix capitals and small letters, like "Act-2013", are probably a word.
+src/checker.js:313:  const others = found.filter((f) => !f.mixedCase);
+src/checker.js:452:    warnings.push(`Listed (L) but a private company (${type}). Private companies can't list their shares, so check this number for a typo, or whether it's out of date.`);
+tests/checker.test.js:304:    'Listed (L) but a private company (PTC). Private companies can\'t list their shares, so check this number for a typo, or whether it\'s out of date.',
+tests/checker.test.js:510:test('#55 "Companies Act 2013" after the CIN is not a second number', () => {
+tests/checker.test.js:511:  const r = checkLine('CIN: L17110MH1973PLC019786 Companies Act 2013');
+tests/checker.test.js:513:  assert.deepEqual(r.ignored, ['CIN:', 'Companies Act 2013']);
+tests/checker.test.js:517:test('#56 "Companies Act-2013" next to a CIN: mixed letters next to another number are ignored', () => {
+tests/checker.test.js:518:  const r = checkLine('CIN: L17110MH1973PLC019786 Companies Act-2013');
+tests/checker.test.js:520:  assert.deepEqual(r.ignored, ['CIN:', 'Companies Act-2013']);
+tests/checker.test.js:539:test('#59 known limit: "ACT-2013" in capitals could be a real LLPIN, so it is two numbers', () => {
+tests/checker.test.js:540:  const r = checkLine('CIN: L17110MH1973PLC019786 COMPANIES ACT-2013');
+tests/checker.test.js:543:    'This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line.');
+tests/checker.test.js:630:  const later = checkLine('Registered under the Companies Act 2013, LLPIN: AAA 1234');
+tests/checker.test.js:632:  assert.deepEqual(later.ignored, ['Registered under the Companies Act 2013, LLPIN:']);
+tests/checker.test.js:635:test('#82 "COMPANIES ACT 2013" is not an LLPIN: a space only counts right after the word LLPIN', () => {
+tests/checker.test.js:636:  for (const line of ['COMPANIES ACT 2013', 'Registered under the Companies Act 2013', 'Firm ABC 1234']) {
+README.md:33:## Known limits
+```
+
+README.md:36:- \*\*"COMPANIES ACT-2013" in capitals counts as a number.\*\* ACT-2013 looks exactly like a real LLPIN, so a line with a CIN and "COMPANIES ACT-2013" is reported as having two numbers. Written as "Companies Act-2013", it's ignored.
+
+```text
+docs/cin-format.md:7:- **MCA**: Ministry of Corporate Affairs, the government body that registers companies and LLPs.
+docs/cin-format.md:8:- **ROC**: Registrar of Companies, MCA's regional offices. The ROC issues the CIN.
+docs/cin-format.md:74:- **Earliest possible year: 1850.** India's first company law was the Joint Stock Companies Act 1850, which provided for registering joint-stock companies. It was modelled on the English act of 1844 and didn't yet allow limited liability 
+docs/cin-format.md:102:- **When MCA changes a state's code, companies that already exist mostly keep the old one**, so both codes stay in use. The exceptions are the bulk re-codings in Telangana (section 2.1).
+docs/cin-format.md:109:| AP | Andhra Pradesh | current. Before 2014 it also covered companies in what is now Telangana. MCA moved those to `TG` in 2014 ([TaxGuru][taxguru-tg2014]) | named in guides |
+docs/cin-format.md:123:| JK | Jammu & Kashmir | current. Also seen on Ladakh companies | real CIN: [`U47739JK2026PTC019275`][c-jk2026] (address in Leh, Ladakh) |
+docs/cin-format.md:138:| OR | Odisha (**old code**) | issued until about 2022. Older companies still have it | real CIN: [`U45202OR2022PTC039800`][c-or2022]; Shiva Cement's pre-2026 CIN |
+docs/cin-format.md:143:| SK | Sikkim | current. FalconEbiz says some Sikkim companies have `WB` instead | FalconEbiz only |
+docs/cin-format.md:160:1. **Before 2014**, companies in what is now Telangana had `AP`.
+docs/cin-format.md:161:2. **2014**: MCA changed the state code in the CIN of companies located in Telangana from `AP` to `TG`, and told them to use the new CIN for all filings. TaxGuru reproduced the MCA notice on 5 June 2014 ([TaxGuru][taxguru-tg2014]). The n
+docs/cin-format.md:163:4. **May 2024**: [Taxscan][taxscan-tg] (25 May 2024) and [TaxConcept][taxconcept-tg] (19 May 2024) report that the Telangana government ordered all "TS" references changed to "TG", and that **the CINs of all companies in Telangana were u
+docs/cin-format.md:164:5. **However**, companies incorporated in 2025 and 2026 show `TS` on data sites. Examples: [`U68100TS2025PTC205867`][c-ts2025] (November 2025) and [`U62011TS2026PTC217095`][c-ts2026b] (May 2026). I found no `TG2025` or `TG2026` CINs. Fal
+docs/cin-format.md:166:So the 2024 update either didn't happen as reported, was reversed, or only covered companies that existed at the time. The public sources don't say which. **In practice, both TG and TS are in circulation.**
+docs/cin-format.md:172:- Existing companies kept the old code. Shiva Cement still had `OR` until it moved state in 2026.
+docs/cin-format.md:179:- **New ROC offices.** MCA notification S.O. 4850(E) of 23 October 2025, under Section 396 of the Companies Act 2013, set up ten ROCs ([TaxGuru][so4850-taxguru], [IBC Laws][so4850-ibclaw], both reproduce the text):
+docs/cin-format.md:194:- **Start date.** The notification says 1 January 2026. A later notification dated 30 December 2025 moved the start to **16 February 2026** ([Google Groups thread][defer-groups], search snippet; TaxGuru headline "[MCA Defers New Registra
+docs/cin-format.md:197:- **Do existing companies get the new codes?** [conflict]
+docs/cin-format.md:198:  - incorpx.io says companies are mapped to the new ROCs and that "the state code in the CIN changes while the registration number stays the same" ([incorpx blog][incorpx-bif], [incorpx guide][incorpx-guide]). I only saw search snippets;
+docs/cin-format.md:200:- **Other 2026 events.** I found no other new state code in 2026. Several listed companies' CINs changed in 2026 because their industry code was updated (Indian Oil, Bannari Amman; see section 6). That isn't a format change. FalconEbiz's
+docs/cin-format.md:209:| PTC | Private limited company | [confirmed] | every guide. Producer companies also use it: [`U01409UP2018PTC109911`][c-up] is a "… Farmer Producer Company Limited" (no "Private" in the name) |
+docs/cin-format.md:211:| NPL | Not-for-profit company licensed under Section 8 | [confirmed] | [FalconEbiz][fe], [IndiaFilings][indiafilings] ("Not For Profit License Company"), [Digit][digit]; [`U91990OR2021NPL036045`][c-npl]. Guarantee companies use it too: 
+docs/cin-format.md:272:| Registered office moves to another ROC in the same state (e.g. Mumbai → Pune) | probably positions 7–8 (ROC code) | [IndiaFilings][indiafilings] lists "Registrar of Companies change" as a trigger. No example found | [unverified] |
+docs/cin-format.md:329:5. Did existing companies get the new 2026 ROC codes? (incorpx says yes; I found no example.)
+docs/cin-format.md:342:5. **Year range:** 1850 (the Joint Stock Companies Act) up to the current year, taken from today's date in India time when the check runs. `9999` is invalid, with a "looks like a placeholder" message.
+docs/cin-format.md:391:[taxguru-tg2014]: https://taxguru.in/company-law/mca-cin-companies-located-telangana-state.html
+docs/cin-format.md:394:[so4850-taxguru]: https://taxguru.in/company-law/mca-establishes-rocs-companies-act-2013.html
+docs/cin-format.md:395:[so4850-ibclaw]: https://ibclaw.in/establishment-of-rocs-under-companies-act-2013-mca-notification-no-so-4850e-dated-23-10-2025/
+docs/cin-format.md:396:[defer-taxguru]: https://taxguru.in/company-law/mca-defers-registrar-companies-jurisdictions-16th-february-2026.html
+docs/cin-format.md:416:[atc]: https://scanx.trade/stock-market-news/companies/atc-energies-system-limited-updates-corporate-identification-number-following-nic-code-revision/38642672
+docs/cin-format.md:445:[c-lh2022]: https://companies-india.onrender.com/company/ladakh-bites-private-limited-U15490LH2022PTC011306
+docs/cin-format.md:449:[c-me2026]: https://companies-india.onrender.com/company/auctware-technologies-private-limited-U62099ME2026PTC474086
+docs/cin-format.md:463:[c-uw2026]: https://companies-india.onrender.com/company/prosperiq-india-private-limited-U47910UW2026PTC251349
+docs/test-cases.md:33:   3. Otherwise, look for a CIN or LLPIN that stands on its own in the line, not touching other letters or digits. Here a CIN may have spaces between its six parts, with at most one dot, hyphen or dash among them, as in "L17110-MH-1973-PL
+docs/test-cases.md:58:11. **Positions 9–12:** 4 digits, from **1850** (the Joint Stock Companies Act) up to **the current year**. The current year comes from today's date **in India time (IST)**, read when the check runs. It is never a fixed number. `9999` i
+docs/test-cases.md:156:| 33 | `L72900KA2015PTC123456` | Valid format + warning | Warning: "Listed (L) but a private company (PTC). Private companies can't list their shares, so check this number for a typo, or whether it's out of date." Then: Listed · Karnata
+docs/test-cases.md:203:| 55 | `CIN: L17110MH1973PLC019786 Companies Act 2013` | Valid format | Ignored: "CIN:" and "Companies Act 2013". | "Act 2013" has a space in it, so it isn't read as the LLPIN ACT-2013, and there's no "two numbers" error. |
+docs/test-cases.md:204:| 56 | `CIN: L17110MH1973PLC019786 Companies Act-2013` | Valid format | Ignored: "CIN:" and "Companies Act-2013". | "Act" mixes capitals and small letters and there's a CIN on the line, so "Act-2013" is ignored (rule 4.3). |
+docs/test-cases.md:207:| 59 | `CIN: L17110MH1973PLC019786 COMPANIES ACT-2013` | Invalid | This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line. | **Known limit.** In capitals, ACT-2013 can't be told apart from a real LLP
+docs/test-cases.md:219:| 81 | `LLPIN: AAA 1234` | Valid format | LLP, `AAA-1234`. Ignored: "LLPIN:". Cleaned: removed 1 space, added the hyphen. | Case 26 with a label and a space. A space counts right after the word LLPIN (rule 4.3), also later in the line: `
+docs/test-cases.md:220:| 82 | `COMPANIES ACT 2013` | Invalid | This doesn't look like a CIN (21 characters, like L17110MH1973PLC019786) or an LLPIN (like AAA-1234). | Not right after the word LLPIN, so the space doesn't count and there's no number in the line.
+Bash Read tests 55–59 and LLPIN notes in the research doc
+IN
+sed -n 505,550p tests/checker.test.js && grep -n "ACT\b\|ACP\|ACX\|limit" docs/cin-format.md | cut -c1-300 && grep -n "Known limit\|known limit" docs/*.md README.md
+
+OUT
+  assert.deepEqual(r.ignored, ['CIN \u2013']);
+  assert.deepEqual(r.cleaned, []);
+  assert.deepEqual(r.details, RELIANCE);
+});
+
+test('#55 "Companies Act 2013" after the CIN is not a second number', () => {
+  const r = checkLine('CIN: L17110MH1973PLC019786 Companies Act 2013');
+  assertValid(r, 'CIN', 'L17110MH1973PLC019786');
+  assert.deepEqual(r.ignored, ['CIN:', 'Companies Act 2013']);
+  assert.equal(r.message, null);
+});
+
+test('#56 "Companies Act-2013" next to a CIN: mixed letters next to another number are ignored', () => {
+  const r = checkLine('CIN: L17110MH1973PLC019786 Companies Act-2013');
+  assertValid(r, 'CIN', 'L17110MH1973PLC019786');
+  assert.deepEqual(r.ignored, ['CIN:', 'Companies Act-2013']);
+  assert.deepEqual(r.cleaned, []);
+  assert.equal(r.message, null);
+});
+
+test('#57 a real LLPIN next to a CIN is still two numbers', () => {
+  const r = checkLine('CIN: L17110MH1973PLC019786 LLPIN: ACP-2287');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line.');
+});
+
+test('#58 an LLPIN in all small letters next to a CIN is still two numbers', () => {
+  const r = checkLine('cin: l17110mh1973plc019786, llpin: acp-2287');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has two numbers (l17110mh1973plc019786 and acp-2287). Put each one on its own line.');
+});
+
+test('#59 known limit: "ACT-2013" in capitals could be a real LLPIN, so it is two numbers', () => {
+  const r = checkLine('CIN: L17110MH1973PLC019786 COMPANIES ACT-2013');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line.');
+});
+
+test('#60 "CIN:" label before a CIN with hyphens between its parts', () => {
+  const r = checkLine('CIN: L17110-MH-1973-PLC-019786');
+  assertValid(r, 'CIN', 'L17110MH1973PLC019786');
+  assert.deepEqual(r.ignored, ['CIN:']);
+  assert.deepEqual(r.cleaned, ['removed 4 hyphens']);
+10:- **LLP**: limited liability partnership.
+37:| 13–15 | 3 | Company type | 3 letters from the list in section 4 | `PLC` = public limited company |
+74:- **Earliest possible year: 1850.** India's first company law was the Joint Stock Companies Act 1850, which provided for registering joint-stock companies. It was modelled on the English act of 1844 and didn't yet allow limited liability ([ICSI][icsi-history], [iPleaders][ipleaders-history], [Tax
+208:| PLC | Public limited company | [confirmed] | every guide; Reliance |
+209:| PTC | Private limited company | [confirmed] | every guide. Producer companies also use it: [`U01409UP2018PTC109911`][c-up] is a "… Farmer Producer Company Limited" (no "Private" in the name) |
+216:| GAP | **Either** a public company limited by guarantee ([FalconEbiz][fe]) **or** "General Association Public" ([IndiaFilings][indiafilings], [corpbiz][corpbiz], [Bajaj Finserv][bajaj]) | [conflict] | no real example found. MCA's company records have a sub-category called "Guarantee and Associa
+218:| ULL | Public company with unlimited liability | [unverified] | [FalconEbiz][fe], [IndiaFilings][indiafilings], [Bajaj Finserv][bajaj] agree, but I found no real example |
+219:| ULT | Private company with unlimited liability | [unverified] | same as ULL |
+```
+
+233:  - Real LLPINs: \[\`AAZ-4872\`\]\[l-aaz\], \[\`ABB-8119\`\]\[l-abb\], \[\`ACP-2287\`\]\[l-acp\] (incorporated 18 June 2025), \[\`ACV-3197\`\]\[l-acv\] (12 February 2026), \[\`ACX-6806\`\]\[l-acx\].
+
+```text
+236:- The letters move forward over time (`AAA` in 2012, `ACP` to `ACX` in 2025–26). So the prefix hints at roughly when an LLP was registered, but no source says it officially encodes anything. [unverified: my observation]
+```
+
+327:3. \`GAP\` / \`GAT\`: company limited by guarantee, or "general association"?
+
+```text
+413:[ioc]: https://www.investywise.com/indian-oil-corporation-limited-cin-change-notification/
+416:[atc]: https://scanx.trade/stock-market-news/companies/atc-energies-system-limited-updates-corporate-identification-number-following-nic-code-revision/38642672
+418:[zomato-entrackr]: https://entrackr.com/2021/04/ahead-of-ipo-zomato-becomes-limited-company-and-finalises-bankers/
+420:[eternal]: https://www.instafinancials.com/company/eternal-limited/L93030DL2010PLC198141
+432:[bbtc]: https://www.tofler.in/bombay-burmah-trading-corporation-limited/company/L99999MH1863PLC000002
+439:[c-dl2026]: https://tracxn.com/d/legal-entities/india/mirror-in-private-limited/__K3mHn9eCI4G8MzgQ8bv-u4uzD5fb6gtFA1dDr_rZGdY
+445:[c-lh2022]: https://companies-india.onrender.com/company/ladakh-bites-private-limited-U15490LH2022PTC011306
+448:[c-mr2026]: https://www.indiafilings.com/search/utdc-private-limited-cin-U55101MR2026PTC474700
+449:[c-me2026]: https://companies-india.onrender.com/company/auctware-technologies-private-limited-U62099ME2026PTC474086
+450:[c-me2026b]: https://qorpiq.com/company/arbitex-private-limited/U63119ME2026PTC473429
+453:[c-od2024]: https://paperli.ai/company/odisha-textile-manufacturing-private-limited-U46695OD2024PTC044868
+461:[c-ts2026b]: https://www.registerkaro.in/company/zeliftt-technologies-private-limited-U62011TS2026PTC217095
+463:[c-uw2026]: https://companies-india.onrender.com/company/prosperiq-india-private-limited-U47910UW2026PTC251349
+465:[c-ut2024]: https://qorpiq.com/company/jgauravi-private-limited/U74909UT2024PTC017434
+466:[c-ut2026]: https://www.registerkaro.in/company/tehrimobility-private-limited-U49220UT2026PTC021569
+469:[c-wb2026]: https://qorpiq.com/company/serviiion-forte-holding-private-limited/U64200WB2026PTC286195
+471:[c-wr2026b]: https://qorpiq.com/company/novatech-poultries-india-private-limited/U01460WR2026PTC292181
+479:[l-acp]: https://www.zaubacorp.com/FLIP-STORE-LLP-ACP-2287
+481:[l-acx]: https://www.zaubacorp.com/ULTO-LLP-ACX-6806
+docs/test-cases.md:207:| 59 | `CIN: L17110MH1973PLC019786 COMPANIES ACT-2013` | Invalid | This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line. | **Known limit.** In capitals, ACT-2013 can't be told apart from a real LLPIN: real ones from 2025–26 run from ACP to ACX ([cin-format.md section 5](cin-format.md#5-llpin-llp-identification-number)). |
+README.md:33:## Known limits
+```
+
+The fix belongs in findNumbersInText. Before changing it, here's how a few lines read today, so I can compare afterwards:
+
+```text
+
+Bash Show how the checker reads Act-2013 lines today
+IN
+cat > "/c/Users/sarvesh raam/AppData/Local/Temp/claude/s/589181140112/scratchpad/act.mjs" <<'EOF'
+import { checkLine } from 'file:///D:/cin-checker/src/checker.js';
+for (const line of [
+  'CIN: L17110MH1973PLC019786 COMPANIES ACT-2013',
+  'CIN: L17110MH1973PLC019786 Companies Act-2013',
+  'CIN: L17110MH1973PLC019786 companies act-2013',
+  'CIN: L17110MH1973PLC019786 COMPANIES ACT–2013',
+  'CIN: L17110MH1973PLC019786 COMPANIES ACT2013',
+  'CIN: L17110MH1973PLC019786 COMPANIES ACT-1956',
+  'CIN: L17110MH1973PLC019786 ACT-2013',
+  'CIN: L17110MH1973PLC019786 COMPANIES ACT-2013, LLPIN: ACP-2287',
+  'CIN: L17110MH1973PLC019786 COMPANIES ACP-2287',
+  'ACT-2013',
+  'LLPIN: ACT-2013',
+  'COMPANIES ACT-2013',
+  'Companies Act-2013',
+  'COMPANIES ACT-2013, LLPIN: ACP-2287',
+]) {
+  const r = checkLine(line);
+  console.log(JSON.stringify(line).padEnd(68), r.result.padEnd(8), r.value ?? '', r.message ?? '', r.ignored.length ? 'ignored=' + JSON.stringify(r.ignored) : '');
+}
+EOF
+node "/c/Users/sarvesh raam/AppData/Local/Temp/claude/s/589181140112/scratchpad/act.mjs"
+
+OUT
+"CIN: L17110MH1973PLC019786 COMPANIES ACT-2013"                      invalid   This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line. 
+"CIN: L17110MH1973PLC019786 Companies Act-2013"                      valid    L17110MH1973PLC019786  ignored=["CIN:","Companies Act-2013"]
+"CIN: L17110MH1973PLC019786 companies act-2013"                      invalid   This line has two numbers (L17110MH1973PLC019786 and act-2013). Put each one on its own line. 
+"CIN: L17110MH1973PLC019786 COMPANIES ACT–2013"                      invalid   This line has two numbers (L17110MH1973PLC019786 and ACT–2013). Put each one on its own line. 
+"CIN: L17110MH1973PLC019786 COMPANIES ACT2013"                       invalid   This line has two numbers (L17110MH1973PLC019786 and ACT2013). Put each one on its own line. 
+"CIN: L17110MH1973PLC019786 COMPANIES ACT-1956"                      invalid   This line has two numbers (L17110MH1973PLC019786 and ACT-1956). Put each one on its own line. 
+"CIN: L17110MH1973PLC019786 ACT-2013"                                invalid   This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line. 
+"CIN: L17110MH1973PLC019786 COMPANIES ACT-2013, LLPIN: ACP-2287"     invalid   This line has 3 numbers (L17110MH1973PLC019786, ACT-2013 and ACP-2287). Put each one on its own line. 
+"CIN: L17110MH1973PLC019786 COMPANIES ACP-2287"                      invalid   This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line. 
+"ACT-2013"                                                           valid    ACT-2013  
+"LLPIN: ACT-2013"                                                    valid    ACT-2013  ignored=["LLPIN:"]
+"COMPANIES ACT-2013"                                                 valid    ACT-2013  ignored=["COMPANIES"]
+"Companies Act-2013"                                                 valid    ACT-2013  ignored=["Companies"]
+```
+
+"COMPANIES ACT-2013, LLPIN: ACP-2287"                                invalid   This line has two numbers (ACT-2013 and ACP-2287). Put each one on its own line.
+
+As expected, all the capitals and small-letter versions say "two numbers" today. Making the change:
+
+```text
+
+Edit checker.js
+Added 5 lines
+Bash Re-run the Act-2013 lines and the test suite
+IN
+node "/c/Users/sarvesh raam/AppData/Local/Temp/claude/s/589181140112/scratchpad/act.mjs" && npm test 2>&1 | grep -E "^✖|ℹ (tests|pass|fail)"
+
+OUT
+"CIN: L17110MH1973PLC019786 COMPANIES ACT-2013"                      valid    L17110MH1973PLC019786  ignored=["CIN:","COMPANIES ACT-2013"]
+"CIN: L17110MH1973PLC019786 Companies Act-2013"                      valid    L17110MH1973PLC019786  ignored=["CIN:","Companies Act-2013"]
+"CIN: L17110MH1973PLC019786 companies act-2013"                      valid    L17110MH1973PLC019786  ignored=["CIN:","companies act-2013"]
+"CIN: L17110MH1973PLC019786 COMPANIES ACT–2013"                      valid    L17110MH1973PLC019786  ignored=["CIN:","COMPANIES ACT–2013"]
+"CIN: L17110MH1973PLC019786 COMPANIES ACT2013"                       valid    L17110MH1973PLC019786  ignored=["CIN:","COMPANIES ACT2013"]
+"CIN: L17110MH1973PLC019786 COMPANIES ACT-1956"                      valid    L17110MH1973PLC019786  ignored=["CIN:","COMPANIES ACT-1956"]
+"CIN: L17110MH1973PLC019786 ACT-2013"                                invalid   This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line. 
+"CIN: L17110MH1973PLC019786 COMPANIES ACT-2013, LLPIN: ACP-2287"     invalid   This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line. 
+"CIN: L17110MH1973PLC019786 COMPANIES ACP-2287"                      invalid   This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line. 
+"ACT-2013"                                                           valid    ACT-2013  
+"LLPIN: ACT-2013"                                                    valid    ACT-2013  ignored=["LLPIN:"]
+"COMPANIES ACT-2013"                                                 invalid   This doesn't look like a CIN (21 characters, like L17110MH1973PLC019786) or an LLPIN (like AAA-1234). 
+"Companies Act-2013"                                                 invalid   This doesn't look like a CIN (21 characters, like L17110MH1973PLC019786) or an LLPIN (like AAA-1234). 
+"COMPANIES ACT-2013, LLPIN: ACP-2287"                                valid    ACP-2287  ignored=["COMPANIES ACT-2013, LLPIN:"]
+✖ #59 known limit: "ACT-2013" in capitals could be a real LLPIN, so it is two numbers (1.4172ms)
+ℹ tests 94
+ℹ pass 93
+ℹ fail 1
+✖ failing tests:
+✖ #59 known limit: "ACT-2013" in capitals could be a real LLPIN, so it is two numbers (1.4172ms)
+```
+
+Only test \#59 fails, since it pinned the old limit you've asked me to change; I'm rewriting its expected value and adding cases 94–96 to guard what must stay the same.
+
+```text
+Edit checker.test.js
+Added 8 lines
+Bash Find the end of the section 9 tests
+IN
+grep -n "^test('#8[1-5]" tests/checker.test.js && sed -n '/^test(.#85/,$p' tests/checker.test.js
+
+OUT
+632:test('#81 "LLPIN: AAA 1234": a space instead of the hyphen, right after the word LLPIN', () => {
+643:test('#82 "COMPANIES ACT 2013" is not an LLPIN: a space only counts right after the word LLPIN', () => {
+652:test('#83 a CIN after a label, with two spaces between its parts', () => {
+660:test('#84 a CIN after a label, with " - " between its parts', () => {
+667:test('#85 two real numbers written with spaces are still two numbers', () => {
+test('#85 two real numbers written with spaces are still two numbers', () => {
+  const r = checkLine('CIN: L17110 - MH - 1973 - PLC - 019786, LLPIN: ACP 2287');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has two numbers (L17110 - MH - 1973 - PLC - 019786 and ACP 2287). Put each one on its own line.');
+});
+Bash Read test 82 and check how the test file ends
+IN
+sed -n 643,651p tests/checker.test.js && tail -c 50 tests/checker.test.js | od -c | tail -3
+
+OUT
+test('#82 "COMPANIES ACT 2013" is not an LLPIN: a space only counts right after the word LLPIN', () => {
+  for (const line of ['COMPANIES ACT 2013', 'Registered under the Companies Act 2013', 'Firm ABC 1234']) {
+    const r = checkLine(line);
+    assert.equal(r.result, 'invalid', line);
+    assert.equal(r.kind, null, line);
+    assert.match(r.message, /^This doesn't look like a CIN/, line);
+  }
+});
+
+0000040       o   w   n       l   i   n   e   .   '   )   ;  \n   }   )
+0000060   ;  \n
+0000062
+Bash Add tests 94–96 and run the suite
+IN
+cat >> tests/checker.test.js <<'EOF'
+
+test('#94 ACT-2013 without "Companies" right before it is still an LLPIN', () => {
+  assertValid(checkLine('ACT-2013'), 'LLPIN', 'ACT-2013');
+  const labelled = checkLine('LLPIN: ACT-2013');
+  assertValid(labelled, 'LLPIN', 'ACT-2013');
+  assert.deepEqual(labelled.ignored, ['LLPIN:']);
+  const nextToCin = checkLine('CIN: L17110MH1973PLC019786 ACT-2013');
+  assert.equal(nextToCin.result, 'invalid');
+  assert.equal(nextToCin.message,
+    'This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line.');
+});
+
+test('#95 two real numbers are still two numbers, with or without "Companies Act-2013"', () => {
+  const r = checkLine('CIN: L17110MH1973PLC019786 COMPANIES ACT-2013, LLPIN: ACP-2287');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line.');
+  // Only ACT is the Act: another LLPIN after the word "Companies" still counts.
+  const s = checkLine('CIN: L17110MH1973PLC019786 COMPANIES ACP-2287');
+  assert.equal(s.result, 'invalid');
+  assert.equal(s.message,
+    'This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line.');
+});
+
+test('#96 "COMPANIES ACT-2013" on its own line has no number in it', () => {
+  for (const line of ['COMPANIES ACT-2013', 'Companies Act-2013']) {
+    const r = checkLine(line);
+    assert.equal(r.result, 'invalid', line);
+    assert.equal(r.kind, null, line);
+    assert.match(r.message, /^This doesn't look like a CIN/, line);
+  }
+});
+EOF
+npm test 2>&1 | grep -E "^✖|#59|#9[456]|ℹ (tests|pass|fail)"
+
+OUT
+✔ #59 "COMPANIES ACT-2013" after a CIN is the Companies Act, not a second number (1.5493ms)
+✔ #94 ACT-2013 without "Companies" right before it is still an LLPIN (0.1439ms)
+✔ #95 two real numbers are still two numbers, with or without "Companies Act-2013" (0.1261ms)
+✔ #96 "COMPANIES ACT-2013" on its own line has no number in it (0.1312ms)
+ℹ tests 97
+ℹ pass 97
+ℹ fail 0
+```
+
+97/97 tests pass, but case 56 was the only check on mixed capitals, and the new "Companies" rule now catches that line first. I'm adding a test that "Act-2013" without "Companies" is still ignored next to a CIN.
+
+```text
+Edit checker.test.js
+Added 4 lines
+Bash Run tests and locate the doc lines to update
+IN
+npm test 2>&1 | grep -E "^✖|ℹ (tests|pass|fail)" && grep -n "^   3\. Otherwise" docs/test-cases.md | cut -c1-80 && grep -n "^| 56 \|^| 59 \|^| 85 " docs/test-cases.md | cut -c1-60
+
+OUT
+ℹ tests 97
+ℹ pass 97
+ℹ fail 0
+33:   3. Otherwise, look for a CIN or LLPIN that stands on its own in the line, 
+204:| 56 | `CIN: L17110MH1973PLC019786 Companies Act-2013` |
+207:| 59 | `CIN: L17110MH1973PLC019786 COMPANIES ACT-2013` |
+223:| 85 | `CIN: L17110 - MH - 1973 - PLC - 019786, LLPIN: A
+```
+
+Now the docs: rule 4.3, cases 56 and 59, the new cases 94–96, and removing the known limit from the README.
+
+```text
+
+Bash Update rule 4.3, cases 56/59, add 94–96, edit README
+IN
+python - <<'EOF'
+from pathlib import Path
+def edit(path, pairs):
+    p = Path(path); s = p.read_bytes().decode('utf-8')
+    for old, new in pairs:
+        assert s.count(old) == 1, (path, old)
+        s = s.replace(old, new)
+    p.write_bytes(s.encode('utf-8'))
+
+edit('docs/test-cases.md', [
+ ('and 93 test inputs', 'and 96 test inputs'),
+ ('Cases 54–93 were added', 'Cases 54–96 were added'),
+ # rule 4.3
+ ('so that "Companies Act 2013" isn\'t read as an LLPIN. Three letters that mix capitals and small letters, like "Act" in "Companies Act-2013", are ignored when there\'s another number on the line.',
+  'so that "Companies Act 2013" isn\'t read as an LLPIN. Right after the word "Companies", in capitals or not, "ACT-2013" is the Companies Act, not an LLPIN, so it\'s ignored; the same for any year, as in "Companies Act-1956". Without "Companies" right before it, ACT-2013 counts as an LLPIN. Three letters that mix capitals and small letters, like "Act" in "Act-2013", are ignored when there\'s another number on the line.'),
+ # case 56 note
+ ('| "Act" mixes capitals and small letters and there\'s a CIN on the line, so "Act-2013" is ignored (rule 4.3). |',
+  '| "Companies" comes right before Act-2013, so it\'s the Companies Act and is ignored (rule 4.3). |'),
+ # case 59
+ ('| 59 | `CIN: L17110MH1973PLC019786 COMPANIES ACT-2013` | Invalid | This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line. | **Known limit.** In capitals, ACT-2013 can\'t be told apart from a real LLPIN: real ones from 2025–26 run from ACP to ACX ([cin-format.md section 5](cin-format.md#5-llpin-llp-identification-number)). |',
+  '| 59 | `CIN: L17110MH1973PLC019786 COMPANIES ACT-2013` | Valid format | Ignored: "CIN:" and "COMPANIES ACT-2013". Then the same as case 1. | "COMPANIES" right before ACT-2013 makes it the Companies Act (rule 4.3). The same in small letters, with a dash, with no hyphen, and for `COMPANIES ACT-1956`. Until 25 December 2026 this was a known limit that said "two numbers". |'),
+])
+
+p = Path('docs/test-cases.md'); s = p.read_bytes().decode('utf-8')
+lines = s.split('\n')
+i = next(n for n, l in enumerate(lines) if l.startswith('| 85 |'))
+lines[i+1:i+1] = [
+ '| 94 | `ACT-2013`, then `LLPIN: ACT-2013`, then `CIN: L17110MH1973PLC019786 ACT-2013` | Valid format, Valid format, Invalid | LLP, `ACT-2013`; the same with "LLPIN:" ignored; then "This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line." | Without "Companies" right before it, ACT-2013 in capitals could be a real LLPIN: real ones from 2025–26 run from ACP to ACX ([cin-format.md section 5](cin-format.md#5-llpin-llp-identification-number)). Written `Act-2013` next to the CIN, it\'s ignored, because the letters are mixed (rule 4.3). |',
+ '| 95 | `CIN: L17110MH1973PLC019786 COMPANIES ACT-2013, LLPIN: ACP-2287` | Invalid | This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line. | The Act is ignored; the two real numbers still count. `CIN: L17110MH1973PLC019786 COMPANIES ACP-2287` gives the same, because only ACT after "Companies" is the Act. |',
+ '| 96 | `COMPANIES ACT-2013` on its own | Invalid | This doesn\'t look like a CIN (21 characters, like L17110MH1973PLC019786) or an LLPIN (like AAA-1234). | The Act is ignored, so no number is left, as in case 82. The same for `Companies Act-2013`. Before, both were read as the LLPIN ACT-2013. |',
+]
+p.write_bytes('\n'.join(lines).encode('utf-8'))
+
+edit('README.md', [
+ ('the 24 rules the checker follows, and 93 test cases', 'the 24 rules the checker follows, and 96 test cases'),
+ ('- **"COMPANIES ACT-2013" in capitals counts as a number.** ACT-2013 looks exactly like a real LLPIN, so a line with a CIN and "COMPANIES ACT-2013" is reported as having two numbers. Written as "Companies Act-2013", it\'s ignored.\n', ''),
+])
+EOF
+sed -n '/## Known limits/,/## How/p' README.md; git ls-files --eol README.md docs/test-cases.md src/checker.js tests/checker.test.js; git diff --stat
+
+OUT
+## Known limits
+
+- **"Valid format" only means the format is right.** It doesn't confirm that the company exists or that this is still its CIN. MCA's master data is the place to check that.
+
+## How it was built
+i/lf    w/lf    attr/                 	README.md
+i/lf    w/lf    attr/                 	docs/test-cases.md
+i/lf    w/lf    attr/                 	src/checker.js
+i/lf    w/lf    attr/                 	tests/checker.test.js
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/test-cases.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/checker.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/checker.test.js', LF will be replaced by CRLF the next time Git touches it
+ README.md             |  3 +--
+ docs/test-cases.md    | 11 +++++++----
+ src/checker.js        |  7 ++++++-
+ tests/checker.test.js | 52 +++++++++++++++++++++++++++++++++++++++++++++++----
+ 4 files changed, 62 insertions(+), 11 deletions(-)
+```
+
+The README keeps one known limit, the honest "valid format" line. A last search for any other mention of the old limit:
+
+```text
+
+Bash Search for remaining mentions of the old limit
+IN
+grep -rn -i "known limit\|two numbers.*ACT-2013\|ACT-2013.*two numbers" README.md docs/ src/ tests/ | cut -c1-200; npm test 2>&1 | grep -E "^✖|ℹ (tests|pass|fail)"
+
+OUT
+README.md:33:## Known limits
+docs/test-cases.md:203:| 55 | `CIN: L17110MH1973PLC019786 Companies Act 2013` | Valid format | Ignored: "CIN:" and "Companies Act 2013". | "Act 2013" has a space in it, so it isn't read as the LLPIN A
+docs/test-cases.md:207:| 59 | `CIN: L17110MH1973PLC019786 COMPANIES ACT-2013` | Valid format | Ignored: "CIN:" and "COMPANIES ACT-2013". Then the same as case 1. | "COMPANIES" right before ACT-2013 ma
+docs/test-cases.md:224:| 94 | `ACT-2013`, then `LLPIN: ACT-2013`, then `CIN: L17110MH1973PLC019786 ACT-2013` | Valid format, Valid format, Invalid | LLP, `ACT-2013`; the same with "LLPIN:" ignored; th
+docs/test-cases.md:225:| 95 | `CIN: L17110MH1973PLC019786 COMPANIES ACT-2013, LLPIN: ACP-2287` | Invalid | This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line.
+tests/checker.test.js:682:    'This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line.');
+tests/checker.test.js:689:test('#95 two real numbers are still two numbers, with or without "Companies Act-2013"', () => {
+ℹ tests 97
+ℹ pass 97
+ℹ fail 0
+```
+
+All the remaining mentions are correct. Committing fix 1:
+
+```text
+
+Bash Commit the Companies Act fix
+IN
+git add src/checker.js tests/checker.test.js docs/test-cases.md README.md 2>/dev/null && git commit -q -m "Ignore \"Companies Act-2013\" in capitals after the word Companies" && git log -1 --format='%h %an <%ae>%n%B' && git status --short
+
+OUT
+11f9a42 sarvesh-raam <sarveshraam5@gmail.com>
+Ignore "Companies Act-2013" in capitals after the word Companies
+```
+
+The style note's label spec (12px, weight 600, 0.08em) doesn't match the labels under the boxes, which are 11px with 0.06em spacing. I'm measuring how they fit on small phones before changing anything.
+
+```text
+Write labels.cjs
+52 lines
+// Do the labels under the boxes fit? Checks every .part-name in the example's open rows
+// and the "What you'll see" card: font size, no text sticking out of its column, no overlap
+// with the next column, no sideways scrolling. Usage: node labels.cjs [url] [tag]
+const { chromium, webkit, devices } = require('playwright-core');
+const path = require('path');
+const url = process.argv[2] || 'http://localhost:8000/';
+const tag = process.argv[3] || 'now';
+
+const setups = [
+  ['laptop', chromium, { viewport: { width: 1440, height: 900 } }],
+  ['iphone15', webkit, devices['iPhone 15']],
+  ['iphoneSE', webkit, devices['iPhone SE (3rd gen)']],
+  ['320px', webkit, { ...devices['iPhone SE (3rd gen)'], viewport: { width: 320, height: 568 } }],
+];
+
+let failed = 0;
+(async () => {
+  for (const [name, type, options] of setups) {
+    const browser = await type.launch();
+    const page = await (await browser.newContext(options)).newPage();
+    await page.goto(url);
+    const measure = () => page.$$eval('.part-name', (labels) => labels.filter((l) => l.offsetParent).map((l) => {
+      const part = l.closest('.part');
+      const next = part.nextElementSibling;
+      const lr = l.getBoundingClientRect(); const pr = part.getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(l);
+      const tr = range.getBoundingClientRect(); // the text itself
+      const nr = next && next.getBoundingClientRect();
+      const sameRow = nr && Math.abs(nr.top - pr.top) < 2;
+      return {
+        text: l.textContent, size: getComputedStyle(l).fontSize, spacing: getComputedStyle(l).letterSpacing,
+        lines: Math.round(lr.height / parseFloat(getComputedStyle(l).lineHeight)),
+        sticksOut: tr.right > pr.right + 0.5 || l.scrollWidth > l.clientWidth + 0.5,
+        overlapsNext: sameRow && tr.right > nr.left,
+      };
+    }));
+    const sample = await measure(); // before a check: the card (hidden on phones)
+    await page.click('#example');
+    const rows = await measure();
+    const all = [...sample, ...rows];
+    const bad = all.filter((m) => m.sticksOut || m.overlapsNext);
+    const wrapped = [...new Set(all.filter((m) => m.lines > 1).map((m) => m.text))];
+    const noScroll = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    console.log(`${name.padEnd(9)} ${all.length} labels, ${all[0]?.size} ${all[0]?.spacing}; sticking out/overlapping: ${bad.length ? JSON.stringify(bad) : 'none'}; on two lines: ${wrapped.join(', ') || 'none'}; sideways scroll: ${noScroll ? 'no' : 'YES'}`);
+    if (bad.length || !noScroll) failed++;
+    await page.evaluate(() => scrollTo(0, document.querySelector('.row-body:not([hidden])').getBoundingClientRect().top + scrollY - 80));
+    await page.screenshot({ path: path.join(__dirname, 'shots', `labels-${tag}-${name}.png`) });
+    await browser.close();
+  }
+  console.log(failed ? `${failed} failed` : 'all fit');
+  process.exitCode = failed ? 1 : 0;
+})();
+Bash Start the preview server and measure the labels as they are
+IN
+(npm start > /dev/null 2>&1 &) ; sleep 1; cd "/c/Users/sarvesh raam/AppData/Local/Temp/claude/s/589181140112/scratchpad" && node labels.cjs http://localhost:8000/ before
+
+OUT
+laptop    24 labels, 11px 0.66px; sticking out/overlapping: none; on two lines: none; sideways scroll: no
+iphone15  18 labels, 11px 0.66px; sticking out/overlapping: none; on two lines: none; sideways scroll: no
+iphoneSE  18 labels, 11px 0.66px; sticking out/overlapping: none; on two lines: none; sideways scroll: no
+320px     18 labels, 11px 0.66px; sticking out/overlapping: none; on two lines: Industry code; sideways scroll: no
+all fit
+Shell cwd was reset to d:\cin-checker
+```
+
+I started that server outside the background-task tracker, so I'll note its process id now so I can stop it later:
+
+```text
+
+PowerShell Find the process id of the preview server on port 8000
+IN
+Get-NetTCPConnection -LocalPort 8000 -State Listen | Select-Object -ExpandProperty OwningProcess | ForEach-Object { Get-CimInstance Win32_Process -Filter "ProcessId=$_" | Select-Object ProcessId, CommandLine }
+
+OUT
+ProcessId CommandLine           
+--------- -----------           
+     8452 node  scripts/serve.js
+```
+
+Server is process 8452. Now the change: 12px, and the note's 0.08em spacing:
+
+```text
+
+Bash Show the current label style
+IN
+grep -n -A6 "^\.part-name {" src/style.css
+
+OUT
+408:.part-name {
+409-  margin-top: 2px;
+410-  font: 600 11px/16px var(--sans);
+411-  letter-spacing: 0.06em;
+412-  text-transform: uppercase;
+413-  color: var(--text-muted);
+414-}
+Edit style.css
+Modified
+Bash Measure the labels after the change
+IN
+cd "/c/Users/sarvesh raam/AppData/Local/Temp/claude/s/589181140112/scratchpad" && node labels.cjs http://localhost:8000/ after
+
+OUT
+laptop    24 labels, 12px 0.96px; sticking out/overlapping: none; on two lines: none; sideways scroll: no
+iphone15  18 labels, 12px 0.96px; sticking out/overlapping: none; on two lines: none; sideways scroll: no
+iphoneSE  18 labels, 12px 0.96px; sticking out/overlapping: none; on two lines: Industry code; sideways scroll: no
+320px     18 labels, 12px 0.96px; sticking out/overlapping: none; on two lines: Industry code; sideways scroll: no
+all fit
+Shell cwd was reset to d:\cin-checker
+```
+
+Nothing sticks out or overlaps at any size. One change: on the iPhone SE, "INDUSTRY CODE" now wraps onto two lines (at 320px it already did). Let me see how that looks:
+
+```text
+
+Read labels-after-iphoneSE.png
+Read labels-before-iphoneSE.png
+```
+
+"INDUSTRY CODE" now wraps onto two lines within its column without making the row taller, but I also changed the letter spacing, so I'm checking whether the wrap comes from that or from the 12px font size.
+
+```text
+Bash Try 12px with the old letter spacing to compare
+IN
+sed -i 's/  letter-spacing: 0.08em;\r\?$/  letter-spacing: 0.06em;/' src/style.css && grep -n -A3 "^\.part-name {" src/style.css | grep letter && cd "/c/Users/sarvesh raam/AppData/Local/Temp/claude/s/589181140112/scratchpad" && node labels.cjs http://localhost:8000/ spacing006 | grep -E "iphoneSE|320"; cd /d/cin-checker && grep -c "letter-spacing: 0.08em" src/style.css
+
+OUT
+411-  letter-spacing: 0.06em;
+iphoneSE  18 labels, 12px 0.72px; sticking out/overlapping: none; on two lines: Industry code; sideways scroll: no
+320px     18 labels, 12px 0.72px; sticking out/overlapping: none; on two lines: Industry code; sideways scroll: no
+0
+[This command modified 1 file you've previously read: src\style.css. Call Read before editing.]
+```
+
+My sed was too broad: it also changed the .label, .eyebrow rule, which was correctly 0.08em. Checking the damage against git:
+
+```text
+
+Bash Show what changed in the stylesheet
+IN
+git diff src/style.css
+
+OUT
+warning: in the working copy of 'src/style.css', LF will be replaced by CRLF the next time Git touches it
+diff --git a/src/style.css b/src/style.css
+index c0b6c98..75bbc9d 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -109,7 +109,7 @@ body {
+   display: block;
+   margin: 0 0 4px;
+   font: 600 12px/normal var(--sans);
+-  letter-spacing: 0.08em;
++  letter-spacing: 0.06em;
+   text-transform: uppercase;
+   color: var(--text-muted);
+ }
+@@ -405,9 +405,9 @@ button.row-head { cursor: pointer; touch-action: manipulation; }
+   letter-spacing: 0.04em;
+   color: var(--text-primary);
+ }
+-.part-name {
++.part-name {                         /* a small label, as in docs/style.md */
+   margin-top: 2px;
+-  font: 600 11px/16px var(--sans);
++  font: 600 12px/16px var(--sans);
+   letter-spacing: 0.06em;
+   text-transform: uppercase;
+   color: var(--text-muted);
+```
+
+The "INDUSTRY CODE" label wraps at 12px regardless of letter spacing, so the font size is the real cause, and I'm restoring both rules to 0.08em since that costs nothing extra.
+
+```text
+Read style.css (lines 106-113)
+Edit style.css
+Modified
+Edit style.css
+Modified
+Bash Confirm only the label rule changed
+IN
+git diff src/style.css | grep '^[-+]' && git ls-files --eol src/style.css
+
+OUT
+warning: in the working copy of 'src/style.css', LF will be replaced by CRLF the next time Git touches it
+--- a/src/style.css
++++ b/src/style.css
+-.part-name {
++.part-name {                         /* a small label, as in docs/style.md */
+-  font: 600 11px/16px var(--sans);
+-  letter-spacing: 0.06em;
++  font: 600 12px/16px var(--sans);
++  letter-spacing: 0.08em;
+i/lf    w/lf    attr/                 	src/style.css
+```
+
+Now only the label rule differs from the last commit. I'll add a small test so the labels can't drift from the style note again, then re-measure with the final CSS.
+
+```text
+
+Bash Add test and case 97, rerun tests and browser checks
+IN
+cat >> tests/page.test.js <<'EOF'
+
+test('#97 the labels under the boxes are small labels as docs/style.md says: 12px, 0.08em apart', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  const rule = css.match(/^\.part-name \{[^}]*\}/m)[0];
+  assert.match(rule, /font: 600 12px\//);
+  assert.match(rule, /letter-spacing: 0\.08em;/);
+});
+EOF
+python - <<'EOF'
+from pathlib import Path
+p = Path('docs/test-cases.md'); s = p.read_bytes().decode('utf-8')
+for old, new in [('and 96 test inputs', 'and 97 test inputs'), ('Cases 54–96 were added', 'Cases 54–97 were added')]:
+    assert s.count(old) == 1; s = s.replace(old, new)
+old = 'Check only adds "?" to the address, so the list never goes into it. |\n'
+assert s.count(old) == 1
+s = s.replace(old, old + '| 97 | Try an example on a phone 375px wide (iPhone SE), and on one 320px wide | The labels under the boxes (LISTING, INDUSTRY CODE, …) are 12px with 0.08em letter spacing, the size docs/style.md gives small labels. None sticks out of its column or runs into the next one, and the page doesn\'t scroll sideways. INDUSTRY CODE takes two lines at these widths. | Were 11px. `tests/page.test.js` checks the size; the fit was checked in WebKit at both widths. |\n')
+p.write_bytes(s.encode('utf-8'))
+r = Path('README.md'); t = r.read_bytes().decode('utf-8')
+old = 'and 96 test cases'; assert t.count(old) == 1
+r.write_bytes(t.replace(old, 'and 97 test cases').encode('utf-8'))
+EOF
+npm test 2>&1 | grep -E "^✖|#97|ℹ (tests|pass|fail)"; cd "/c/Users/sarvesh raam/AppData/Local/Temp/claude/s/589181140112/scratchpad" && node labels.cjs http://localhost:8000/ final && node check.cjs | grep -E "FAIL|all ok|failed"
+
+OUT
+✔ #97 the labels under the boxes are small labels as docs/style.md says: 12px, 0.08em apart (0.2878ms)
+ℹ tests 98
+ℹ pass 98
+ℹ fail 0
+laptop    24 labels, 12px 0.96px; sticking out/overlapping: none; on two lines: none; sideways scroll: no
+iphone15  18 labels, 12px 0.96px; sticking out/overlapping: none; on two lines: none; sideways scroll: no
+iphoneSE  18 labels, 12px 0.96px; sticking out/overlapping: none; on two lines: Industry code; sideways scroll: no
+320px     18 labels, 12px 0.96px; sticking out/overlapping: none; on two lines: Industry code; sideways scroll: no
+all fit
+all ok
+Shell cwd was reset to d:\cin-checker
+```
+
+Everything fits. A look at the 320px screenshot, the narrowest phone:
+
+```text
+
+Read labels-final-320px.png
+```
+
+Tidy even at 320px. Committing fix 2, then pushing both:
+
+```text
+
+Bash Commit the label size fix and push both commits
+IN
+git add src/style.css tests/page.test.js docs/test-cases.md README.md 2>/dev/null && git status --short && git commit -q -m "Make the labels under the boxes 12px, as the style note says" && git log 73d24a6..HEAD --format='%h | %an <%ae> | %s' && (git log 73d24a6..HEAD --format=%B | grep -i "co-authored" || echo "no trailers") && git push origin main 2>&1 | tail -1
+
+OUT
+M  README.md
+M  docs/test-cases.md
+M  src/style.css
+M  tests/page.test.js
+82d20b6 | sarvesh-raam <sarveshraam5@gmail.com> | Make the labels under the boxes 12px, as the style note says
+11f9a42 | sarvesh-raam <sarveshraam5@gmail.com> | Ignore "Companies Act-2013" in capitals after the word Companies
+no trailers
+   73d24a6..82d20b6  main -> main
+Bash Wait for the Pages build, then check the live files
+IN
+for i in $(seq 1 30); do s=$(gh api repos/sarvesh-raam/cin-checker/pages/builds/latest --jq '.status + " " + .commit' 2>/dev/null); case "$s" in "built 82d20b6"*) echo "$s"; break;; esac; sleep 10; done; curl -s https://sarvesh-raam.github.io/cin-checker/src/checker.js | grep -c "afterCompanies"; curl -s https://sarvesh-raam.github.io/cin-checker/src/style.css | grep -A3 "^\.part-name"
+
+OUT
+built 82d20b6777214fa9aa530b05ad2d1a941e128c1d
+2
+.part-name {                         /* a small label, as in docs/style.md */
+  margin-top: 2px;
+  font: 600 12px/16px var(--sans);
+  letter-spacing: 0.08em;
+```
+
+Both changes are live. Now the live page in real browsers: the "Companies Act" lines typed into the box, the label fit, and the earlier checks for regressions.
+
+```text
+
+Bash Check both fixes and earlier features on the live page
+IN
+cd "/c/Users/sarvesh raam/AppData/Local/Temp/claude/s/589181140112/scratchpad" && node -e "
+const { chromium, webkit, devices } = require('playwright-core');
+const lines = ['CIN: L17110MH1973PLC019786 COMPANIES ACT-2013', 'ACT-2013', 'CIN: L17110MH1973PLC019786 COMPANIES ACT-2013, LLPIN: ACP-2287', 'COMPANIES ACT-2013'];
+(async () => {
+  for (const [name, type, opts] of [['laptop', chromium, { viewport: { width: 1440, height: 900 } }], ['iphone15', webkit, devices['iPhone 15']]]) {
+    const b = await type.launch(); const p = await (await b.newContext(opts)).newPage();
+    await p.goto('https://sarvesh-raam.github.io/cin-checker/');
+    await p.fill('#numbers', lines.join('\n')); await p.click('button[type=submit]');
+    const rows = await p.\$\$eval('.row', rs => rs.map(r => r.querySelector('.pill').textContent + ' | ' + (r.querySelector('.row-summary')?.textContent || r.querySelector('.row-reason')?.textContent || r.querySelector('.message')?.textContent || '') + ' | ' + (r.querySelector('.row-notes')?.textContent || '')));
+    console.log(name); rows.forEach(r => console.log('  ' + r)); await b.close();
+  }
+})();" && node labels.cjs https://sarvesh-raam.github.io/cin-checker/ live && node check.cjs https://sarvesh-raam.github.io/cin-checker/ shots/live2 | grep -E "FAIL|all ok|failed" && node nojs.cjs https://sarvesh-raam.github.io/cin-checker/ | grep -E "FAIL|all ok|failed"
+
+OUT
+laptop
+  Valid format | Company · Listed · Maharashtra · 1973 · Public limited company | Ignored: “CIN:”, “COMPANIES ACT-2013”
+  Valid format | LLP | 
+  Invalid | This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line. | 
+  Invalid | This doesn't look like a CIN (21 characters, like L17110MH1973PLC019786) or an LLPIN (like AAA-1234). | 
+iphone15
+  Valid format | Company · Listed · Maharashtra · 1973 · Public limited company | Ignored: “CIN:”, “COMPANIES ACT-2013”
+  Valid format | LLP | 
+  Invalid | This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line. | 
+  Invalid | This doesn't look like a CIN (21 characters, like L17110MH1973PLC019786) or an LLPIN (like AAA-1234). | 
+laptop    24 labels, 12px 0.96px; sticking out/overlapping: none; on two lines: none; sideways scroll: no
+iphone15  18 labels, 12px 0.96px; sticking out/overlapping: none; on two lines: none; sideways scroll: no
+iphoneSE  18 labels, 12px 0.96px; sticking out/overlapping: none; on two lines: Industry code; sideways scroll: no
+320px     18 labels, 12px 0.96px; sticking out/overlapping: none; on two lines: Industry code; sideways scroll: no
+all fit
+all ok
+all ok
+Shell cwd was reset to d:\cin-checker
+```
+
+All correct on the live page. Stopping the preview server I started (process 8452) and updating my notes:
+
+```text
+
+PowerShell Stop the preview server process 8452
+IN
+Stop-Process -Id 8452 -Confirm:$false; Start-Sleep -Milliseconds 300; if (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue) { "still listening" } else { "stopped" }
+
+OUT
+stopped
+Read cin-checker-project.md (lines 16-19)
+Bash Update the project memory with the two fixes
+IN
+cd "/c/Users/sarvesh raam/.claude/projects/d--cin-checker/memory" && python - <<'EOF'
+from pathlib import Path
+p = Path('cin-checker-project.md'); s = p.read_bytes().decode('utf-8')
+pairs = [
+ ('Now 24 rules, 93 cases, 94 node tests.', 'Then two more fixes, 2026-12-25 (11f9a42, 82d20b6, pushed and checked live): "ACT-<4 digits>" right after the word "Companies", in any case, is the Act and is ignored (rule 4.3, cases 59 and 94–96). ACT-2013 without "Companies" is still an LLPIN, and two real numbers still say two numbers. The README no longer lists it as a known limit. The labels under the boxes (.part-name) are now 12px with 0.08em spacing, as the style note says (case 97); INDUSTRY CODE wraps to two lines at 375px and 320px but fits. Now 24 rules, 97 cases, 98 node tests.'),
+ ('User-decided known limit: "COMPANIES ACT-2013" in capitals is two numbers (case 59).', 'The old known limit ("COMPANIES ACT-2013" in capitals = two numbers, case 59) was lifted on 2026-12-25 at the user\'s request.'),
+]
+for old, new in pairs:
+    assert s.count(old) == 1, old
+    s = s.replace(old, new)
+p.write_bytes(s.encode('utf-8'))
+EOF
+grep -c "lifted on 2026-12-25" cin-checker-project.md
+
+OUT
+1
+Shell cwd was reset to d:\cin-checker
+```
+
+Both fixes are pushed and live at https://sarvesh-raam.github.io/cin-checker/. Each is its own commit under sarvesh-raam, with no co-author line.
+
+```text
+
+1. "COMPANIES ACT-2013" (11f9a42)
+
+On the live page now:
+
+Line	Result
+```
+
+CIN: L17110MH1973PLC019786 COMPANIES ACT-2013	Valid format. "COMPANIES ACT-2013" is listed as ignored text.
+
+```text
+ACT-2013 or LLPIN: ACT-2013	Valid format, LLP
+CIN: L17110MH1973PLC019786 ACT-2013	Two numbers
+CIN: L17110MH1973PLC019786 COMPANIES ACT-2013, LLPIN: ACP-2287	Two numbers (the CIN and ACP-2287)
+```
+
+What's covered: "ACT" right after the word "Companies", in capitals or small letters, with a hyphen, a dash or nothing between, and with any year. So "Companies Act-1956", the older Act, is ignored too.
+
+Other numbers still count: only ACT is treated as the Act. COMPANIES ACP-2287 next to a CIN still says two numbers.
+
+Docs: the known limit is gone from the README, and rule 4.3 in docs/test-cases.md is rewritten.
+
+Tests: case 59's expected answer was changed, because you changed the rule, not to make a test pass. Cases 94–96 are new.
+
+```text
+2. Labels under the boxes (82d20b6)
+
+Size: 11px is now 12px.
+```
+
+Spacing: I also changed the letter spacing from 0.06em to 0.08em, which you didn't ask for. The style note gives both values on the same line, and I tested that the spacing isn't what makes anything wrap.
+
+Small phones: at 375px (iPhone SE) and 320px, nothing sticks out of its column or runs into the next one, and the page doesn't scroll sideways. "INDUSTRY CODE" now takes two lines at those widths (at 320px it already did). The row is no taller, because "Listing" beside it already takes two lines.
+
+Test: a new test checks the size and spacing (case 97).
+
+Testing: 98 tests pass. I ran the checks on the live page on a laptop (Chrome) and at iPhone 15, iPhone SE and 320px sizes (WebKit, Safari's engine). The earlier Clear, Company/LLP and JavaScript-off checks still pass. It's still an emulated iPhone, not a real one.
+
+One change you may not expect: "COMPANIES ACT-2013" alone on a line used to be read as the LLPIN ACT-2013. It's now ignored, so that line says "This doesn't look like a CIN or an LLPIN". "Companies Act 2013" with a space already worked that way (case 82).
