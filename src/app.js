@@ -51,6 +51,8 @@ document.querySelector('#example').addEventListener('click', () => {
   check();
 });
 
+document.querySelector('#clear').addEventListener('click', clearList);
+
 list.addEventListener('click', (event) => {
   const copyButton = event.target.closest('[data-copy]');
   if (copyButton) copy(copyButton);
@@ -103,6 +105,20 @@ function check() {
 
   // On a phone the results start below the paste box, out of sight.
   if (resultsSection.getBoundingClientRect().top > window.innerHeight) resultsSection.scrollIntoView();
+}
+
+// Empties the box and takes away the results, so the page is as it was when it opened (rule 23).
+function clearList() {
+  textarea.value = '';
+  checkedText = '';
+  resultsSection.hidden = true;
+  stale.hidden = true;
+  hint.textContent = HINT_TEXT;
+  hint.classList.remove('error');
+  side.innerHTML = renderSample();
+  side.hidden = false;
+  status.textContent = 'Cleared the list and the results.';
+  textarea.focus();
 }
 
 // Opens or closes one row. A row's details are only drawn the first time it opens,

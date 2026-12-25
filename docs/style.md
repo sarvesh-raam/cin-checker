@@ -63,6 +63,7 @@ How the CIN / LLPIN checker should look so it can sit next to FileSure's [compli
 - **Search box:** a white card with a 1px `#d1d5db` border, 14px corners and the card shadow. On focus, the border turns `#a860b9` with a 3px `#fbebff` ring. The field is 56px tall (48px on phones), with 16px text and a `#6b6e78` placeholder. The Search button sits inside it on the right.
 - **Label above:** small caps label. **Hint below:** 12px, `#6b6e78`.
 - **Ours is a multi-line paste box,** so the fixed height doesn't apply. Keep the border, corners, focus ring and button. **[ours]**
+- **Its buttons:** Clear at the left, away from Check numbers; Try an example and Check numbers at the right. On phones, Clear and Try an example share the first row and Check numbers fills the second. **[ours]**
 
 ## Tables and rows
 

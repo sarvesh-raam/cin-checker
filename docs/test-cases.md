@@ -1,6 +1,6 @@
 # Test cases for the CIN / LLPIN checker
 
-This file has two parts: the agreed rules for the checker, and 90 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–90 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
+This file has two parts: the agreed rules for the checker, and 91 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–91 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
 
 ## How to read the tables
 
@@ -95,6 +95,7 @@ This file has two parts: the agreed rules for the checker, and 90 test inputs wi
 20. **Download CSV.** One row per checked line, in the order pasted, whatever the filter. Columns: Line, As pasted (the whole line, not cut short), Number, Result, Company or LLP, Listing, State, Year, Company type, Problems or warnings, Suggested fix, Notes. Industry code and registration number aren't columns of their own, because Excel would drop their leading zeros. The file is UTF-8 with a byte-order mark, so Excel shows "–" and "·" correctly. **Pasted text can't run as a formula:** every cell is in double quotes, and a cell that starts with `=`, `+`, `-`, `@`, a space or a tab (or a full-width `＝ ＋ － ＠`) gets a `'` in front, so the spreadsheet shows it as text. **The file always matches the checked list:** when the list is edited after a check, the button is off until the next check.
 21. **If the page can't run its script** (an old browser, or a file that didn't download), it says "This page couldn’t load. Reload it, or try an up-to-date browser." under the box, and its buttons are turned off. The pasted list never goes into the address bar: the box has no name, so the browser has nothing to send.
 22. **Very big lists are drawn 500 rows at a time.** Under the list, "Show more (N left)" draws the next 500. The counts, the filters and the CSV always cover the whole list: a filter picks its rows from the whole list, then shows the first 500 of them. Changing the filter puts the rows back as they started, open or closed. Every row that's shown is drawn in full, even off screen, so a full-page screenshot shows them all.
+23. **Clear** empties the box and takes away the results, the counts and any message under the box, so the page is as it was when it opened. It doesn't ask first, because the list is still wherever it was copied from.
 
 ---
 
@@ -241,3 +242,4 @@ These are checked in `tests/results.test.js` and `tests/page.test.js`, without a
 | 88 | Try an example | 8 lines, which fit the 8-line box with no scrolling. FileSure's CIN first (case 79), and at least one Valid format, one Valid format + warning and one Invalid. | Was 9 lines, so the last one was hidden. |
 | 89 | Try an example on a phone, then take a full-page screenshot | All 8 rows are drawn in the screenshot. | Rule 22. Rows off screen used to be skipped (`content-visibility: auto`), so they came out blank. `tests/page.test.js` checks that style.css doesn't skip rows; the screenshot was checked in WebKit at iPhone size. |
 | 90 | `L17110MH1973PLC019786`, `AAA-1234`, `L72900KA2015PTC123456`, `U72900CG2015PTC123456` and `AAA-12345` | Under each valid number, Company or LLP comes first: "Company · Listed · Maharashtra · 1973 · Public limited company", "LLP", and "Company · Listed · Karnataka · …" for the one with a warning. The two invalid ones say neither. In the CSV, the "Company or LLP" column (after Result) has Company, LLP, Company, then two blanks. | Rule 2. |
+| 91 | Check a list, then Clear. Also: Check with an empty box, then Clear | The box is empty and the cursor is in it. The results and the counts are gone, and the card shows "What you'll see" again. After the empty Check, the red "Paste at least one…" goes back to the usual hint. | Rule 23. In a browser. On a phone, Clear and Try an example share the first row and Check numbers fills the second. |
