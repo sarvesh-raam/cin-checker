@@ -27,6 +27,18 @@ test('#91 Clear doesn\'t send the form, and is turned off with the other buttons
   assert.ok(form.includes(button), 'inside the form, so index.html turns it off with the others (rule 21)');
 });
 
+test('#92 a shared link shows a title and a description, and no picture, so no FileSure logo', () => {
+  const meta = (key) => html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)">`))?.[1];
+  assert.equal(meta('og:title'), html.match(/<title>(.*)<\/title>/)[1]);
+  assert.equal(meta('og:description'), meta('description'));
+  assert.equal(meta('og:description'),
+    'Paste CINs or LLPINs, one per line. See which are valid, whether each is a company or an LLP, and exactly which part is wrong.');
+  assert.equal(meta('og:url'), 'https://sarvesh-raam.github.io/cin-checker/');
+  assert.equal(meta('og:type'), 'website');
+  assert.equal(meta('twitter:card'), 'summary');
+  assert.doesNotMatch(html, /og:image|twitter:image/);
+});
+
 test('#89 every row is drawn, so a full-page screenshot shows them all', () => {
   // content-visibility: auto skips drawing rows that are off screen; they came out blank.
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
