@@ -1,6 +1,6 @@
 # Test cases for the CIN / LLPIN checker
 
-This file has two parts: the agreed rules for the checker, and 96 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–96 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
+This file has two parts: the agreed rules for the checker, and 97 test inputs with expected results worked out from those rules. All open questions were decided on 24 December 2026. Cases 54–97 were added after the first build. The research behind the rules is in [cin-format.md](cin-format.md).
 
 ## How to read the tables
 
@@ -249,3 +249,4 @@ These are checked in `tests/results.test.js` and `tests/page.test.js`, without a
 | 91 | Check a list, then Clear. Also: Check with an empty box, then Clear | The box is empty and the cursor is in it. The results and the counts are gone, and the card shows "What you'll see" again. After the empty Check, the red "Paste at least one…" goes back to the usual hint. | Rule 23. In a browser. On a phone, Clear and Try an example share the first row and Check numbers fills the second. |
 | 92 | Share the page's link, for example on WhatsApp or Slack | A preview with the title and the description from rule 24, and no picture. | Rule 24. `tests/page.test.js` checks the tags. Apps keep a preview for a while, so a link shared before this change can still show the old one. |
 | 93 | Open the page with JavaScript turned off | Under the box, in red: "This page needs JavaScript. Turn it on, then reload the page." No empty card beside the box. | Rule 21. In a browser, with JavaScript turned off. Check only adds "?" to the address, so the list never goes into it. |
+| 97 | Try an example on a phone 375px wide (iPhone SE), and on one 320px wide | The labels under the boxes (LISTING, INDUSTRY CODE, …) are 12px with 0.08em letter spacing, the size docs/style.md gives small labels. None sticks out of its column or runs into the next one, and the page doesn't scroll sideways. INDUSTRY CODE takes two lines at these widths. | Were 11px. `tests/page.test.js` checks the size; the fit was checked in WebKit at both widths. |

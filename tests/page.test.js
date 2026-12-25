@@ -53,3 +53,10 @@ test('#93 with JavaScript off, a line under the box says the page needs it, and 
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
   assert.match(css, /^\.side:empty \{ display: none; \}$/m);
 });
+
+test('#97 the labels under the boxes are small labels as docs/style.md says: 12px, 0.08em apart', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  const rule = css.match(/^\.part-name \{[^}]*\}/m)[0];
+  assert.match(rule, /font: 600 12px\//);
+  assert.match(rule, /letter-spacing: 0\.08em;/);
+});
