@@ -17,7 +17,7 @@ Open the page through a server, as above. Opening `index.html` straight from dis
 
 ## Where things are
 
-- [`docs/test-cases.md`](docs/test-cases.md): the 24 rules the checker follows, and 93 test cases with their expected results. Every behaviour traces back to a numbered rule.
+- [`docs/test-cases.md`](docs/test-cases.md): the 24 rules the checker follows, and 96 test cases with their expected results. Every behaviour traces back to a numbered rule.
 - [`docs/cin-format.md`](docs/cin-format.md): the research behind the rules, with sources. Each claim is marked confirmed, conflicting or unverified.
 - [`docs/style.md`](docs/style.md): how the page matches filesure.in's look.
 - `src/checker.js` holds the checking logic, with no page code. `src/results.js` holds the words shown for each result and the CSV. `src/app.js` draws the page.
@@ -33,7 +33,6 @@ I left them out on purpose. The page is meant to sit inside filesure.in, which w
 ## Known limits
 
 - **"Valid format" only means the format is right.** It doesn't confirm that the company exists or that this is still its CIN. MCA's master data is the place to check that.
-- **"COMPANIES ACT-2013" in capitals counts as a number.** ACT-2013 looks exactly like a real LLPIN, so a line with a CIN and "COMPANIES ACT-2013" is reported as having two numbers. Written as "Companies Act-2013", it's ignored.
 
 ## How it was built
 

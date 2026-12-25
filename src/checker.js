@@ -302,8 +302,13 @@ function findNumbersInText(text) {
   // word LLPIN, so that "Companies Act 2013" isn't taken for one.
   const llpin = /(?<![\p{L}\p{Nd}])\p{L}{3}\s*(?:[-\u2010-\u2015\u2212]\s*)?\p{Nd}{4}(?![\p{L}\p{Nd}])/gu;
   for (const match of text.matchAll(llpin)) {
-    const afterLabel = /LLPIN[^\p{L}\p{Nd}]*$/iu.test(text.slice(0, match.index));
+    const before = text.slice(0, match.index);
+    const afterLabel = /LLPIN[^\p{L}\p{Nd}]*$/iu.test(before);
     if (/\s/.test(match[0]) && !afterLabel) continue;
+    // Right after the word "Companies", "ACT-2013" is the Companies Act, not an LLPIN,
+    // in capitals or not. The same for any year, as in "Companies Act-1956".
+    const afterCompanies = /(?<![\p{L}\p{Nd}])companies\s+$/iu.test(before);
+    if (afterCompanies && /^act/i.test(match[0])) continue;
     const letters = match[0].slice(0, 3);
     const mixedCase = letters !== letters.toUpperCase() && letters !== letters.toLowerCase();
     found.push({ kind: 'LLPIN', raw: match[0], index: match.index, mixedCase });

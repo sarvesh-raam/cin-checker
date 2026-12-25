@@ -536,11 +536,19 @@ test('#58 an LLPIN in all small letters next to a CIN is still two numbers', () 
     'This line has two numbers (l17110mh1973plc019786 and acp-2287). Put each one on its own line.');
 });
 
-test('#59 known limit: "ACT-2013" in capitals could be a real LLPIN, so it is two numbers', () => {
+test('#59 "COMPANIES ACT-2013" after a CIN is the Companies Act, not a second number', () => {
   const r = checkLine('CIN: L17110MH1973PLC019786 COMPANIES ACT-2013');
-  assert.equal(r.result, 'invalid');
-  assert.equal(r.message,
-    'This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line.');
+  assertValid(r, 'CIN', 'L17110MH1973PLC019786');
+  assert.deepEqual(r.ignored, ['CIN:', 'COMPANIES ACT-2013']);
+  assert.deepEqual(r.cleaned, []);
+  assert.equal(r.message, null);
+  assert.deepEqual(r.details, RELIANCE);
+  // Small letters, a dash, no hyphen, and the older 1956 Act work the same way.
+  for (const act of ['companies act-2013', 'COMPANIES ACT\u20132013', 'COMPANIES ACT2013', 'Companies  ACT-1956']) {
+    const s = checkLine(`CIN: L17110MH1973PLC019786 ${act}`);
+    assertValid(s, 'CIN', 'L17110MH1973PLC019786');
+    assert.deepEqual(s.ignored, ['CIN:', act]);
+  }
 });
 
 test('#60 "CIN:" label before a CIN with hyphens between its parts', () => {
@@ -661,4 +669,40 @@ test('#85 two real numbers written with spaces are still two numbers', () => {
   assert.equal(r.result, 'invalid');
   assert.equal(r.message,
     'This line has two numbers (L17110 - MH - 1973 - PLC - 019786 and ACP 2287). Put each one on its own line.');
+});
+
+test('#94 ACT-2013 without "Companies" right before it is still an LLPIN', () => {
+  assertValid(checkLine('ACT-2013'), 'LLPIN', 'ACT-2013');
+  const labelled = checkLine('LLPIN: ACT-2013');
+  assertValid(labelled, 'LLPIN', 'ACT-2013');
+  assert.deepEqual(labelled.ignored, ['LLPIN:']);
+  const nextToCin = checkLine('CIN: L17110MH1973PLC019786 ACT-2013');
+  assert.equal(nextToCin.result, 'invalid');
+  assert.equal(nextToCin.message,
+    'This line has two numbers (L17110MH1973PLC019786 and ACT-2013). Put each one on its own line.');
+  // Mixed letters next to another number are still ignored (rule 4.3), with or without "Companies".
+  const mixed = checkLine('CIN: L17110MH1973PLC019786 Act-2013');
+  assertValid(mixed, 'CIN', 'L17110MH1973PLC019786');
+  assert.deepEqual(mixed.ignored, ['CIN:', 'Act-2013']);
+});
+
+test('#95 two real numbers are still two numbers, with or without "Companies Act-2013"', () => {
+  const r = checkLine('CIN: L17110MH1973PLC019786 COMPANIES ACT-2013, LLPIN: ACP-2287');
+  assert.equal(r.result, 'invalid');
+  assert.equal(r.message,
+    'This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line.');
+  // Only ACT is the Act: another LLPIN after the word "Companies" still counts.
+  const s = checkLine('CIN: L17110MH1973PLC019786 COMPANIES ACP-2287');
+  assert.equal(s.result, 'invalid');
+  assert.equal(s.message,
+    'This line has two numbers (L17110MH1973PLC019786 and ACP-2287). Put each one on its own line.');
+});
+
+test('#96 "COMPANIES ACT-2013" on its own line has no number in it', () => {
+  for (const line of ['COMPANIES ACT-2013', 'Companies Act-2013']) {
+    const r = checkLine(line);
+    assert.equal(r.result, 'invalid', line);
+    assert.equal(r.kind, null, line);
+    assert.match(r.message, /^This doesn't look like a CIN/, line);
+  }
 });
